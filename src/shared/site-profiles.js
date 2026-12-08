@@ -39,11 +39,11 @@ export function createSiteProfile({
 
 export function normalizeSiteProfile(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
-    throw new TypeError(t("Profile must be an object."));
+    throw new TypeError(t("Snapshot must be an object."));
   }
   const name = String(value.name || "").trim();
   if (!name) {
-    throw new TypeError(t("Profile name is required."));
+    throw new TypeError(t("Snapshot name is required."));
   }
   const dataPackage = parseSiteDataPackage(value.dataPackage);
   const variables = normalizeStoredVariables(value.variables);
@@ -100,7 +100,7 @@ export function resolveSiteProfileVariables(profileValue, inputs = {}) {
   ));
   const unresolved = collectVariableReferences(resolved);
   if (unresolved.length > 0) {
-    throw new TypeError(t`Missing profile variables: ${unresolved.join(", ")}.`);
+    throw new TypeError(t`Missing snapshot variables: ${unresolved.join(", ")}.`);
   }
   return parseSiteDataPackage(resolved);
 }
@@ -204,7 +204,7 @@ function normalizeVariableCaptures(values) {
     const name = String(value?.name || "");
     const capturedValue = String(value?.capturedValue ?? "");
     if (!VARIABLE_NAME_PATTERN.test(name) || !capturedValue) {
-      throw new TypeError(t("Profile variables require a valid name and captured value."));
+      throw new TypeError(t("Snapshot variables require a valid name and captured value."));
     }
     const promptOnApply = Boolean(value.promptOnApply);
     return {
@@ -224,7 +224,7 @@ function normalizeStoredVariables(values) {
   return values.map((value) => {
     const name = String(value?.name || "");
     if (!VARIABLE_NAME_PATTERN.test(name) || names.has(name)) {
-      throw new TypeError(t("Profile variable names must be valid and unique."));
+      throw new TypeError(t("Snapshot variable names must be valid and unique."));
     }
     names.add(name);
     const promptOnApply = Boolean(value.promptOnApply);

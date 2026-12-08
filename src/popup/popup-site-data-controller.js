@@ -23,7 +23,7 @@ import {
 } from "../shared/site-profile-store.js";
 import { getDisplayHost } from "../shared/url.js";
 import { assertOperationContext, createOperationContext, reloadOperationTarget } from "../shared/operation-context.js";
-import { readAllSiteDataRows } from "./popup-data-service.js";
+import { readAllSiteDataRows, toTargetTab } from "./popup-data-service.js";
 import { saveJsonFile } from "./popup-downloads.js";
 
 export function createPopupSiteDataController({
@@ -94,7 +94,8 @@ export function createPopupSiteDataController({
       sessionStorage: rows.sessionStorage.map((row) => row.raw)
     }, {
       ...options,
-      targetUrl: target.url
+      targetUrl: target.url,
+      cookieDomainOnly: target.cookieDomain
     });
     return { ...preview, operationTarget: target };
   }
@@ -154,7 +155,7 @@ export function createPopupSiteDataController({
 
   async function getVerifiedCurrentTarget(savedTarget, message) {
     const current = createOperationContext(state.tab, state.cookieStoreId);
-    if (!savedTarget || ["tabId", "origin", "cookieStoreId", "incognito"].some(
+    if (!savedTarget || ["tabId", "origin", "cookieStoreId", "incognito", "cookieDomain"].some(
       (field) => savedTarget[field] !== current[field]
     )) {
       throw new Error(message);
@@ -162,10 +163,6 @@ export function createPopupSiteDataController({
     const target = Object.freeze({ ...savedTarget });
     await assertOperationContext(target);
     return target;
-  }
-
-  function toTargetTab(target) {
-    return { id: target.tabId, url: target.url, incognito: target.incognito };
   }
 
   function showBatchImportStatus(result) {
@@ -189,15 +186,15 @@ export function createPopupSiteDataController({
 
   async function renameSavedProfile(profile) {
     const name = await requestTextInput({
-      title: t("Rename saved state"),
-      fieldLabel: t("Saved state name"),
+      title: t("Rename snapshot"),
+      fieldLabel: t("Snapshot name"),
       initialValue: profile.name,
       submitLabel: t("Rename"),
       selectValue: true,
       validate: (value) => {
         const trimmed = value.trim();
         if (!trimmed) {
-          throw new Error(t("Enter a saved state name."));
+          throw new Error(t("Enter a snapshot name."));
         }
         return trimmed;
       }
@@ -214,7 +211,7 @@ export function createPopupSiteDataController({
 
   async function deleteSavedProfile(profile) {
     const confirmed = await requestDeleteConfirmation({
-      title: t("Delete saved state?"),
+      title: t("Delete snapshot?"),
       message: t`"${profile.name}" will be permanently deleted.`,
       detail: profile.source.origin
     });

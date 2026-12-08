@@ -65,9 +65,9 @@ Ultima comandă testează citirea și modificarea datelor Local Storage și Sess
 
 ## Lansare și documentație
 
-Versiunea actuală: **0.3.9**. Necesită **Chrome 114 sau o versiune mai recentă**.
+Versiunea actuală: **0.3.10**. Necesită **Chrome 114 sau o versiune mai recentă**.
 
-- [Note de lansare v0.3.9](../../docs/release-notes-v0.3.9.md)
+- [Note de lansare v0.3.10](../../docs/release-notes-v0.3.10.md)
 - [Întreținerea localizării](../../docs/localization.md)
 - [Formatul pachetului de date al site-ului cu versiuni](../../docs/site-data-package-v1.md)
 - [Descrieri ale produselor și imagini promoționale pentru magazinul online Chrome](../../store-assets/)

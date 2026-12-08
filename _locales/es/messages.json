@@ -834,14 +834,6 @@
     "message": "No se ha podido completar la operación.",
     "description": "The operation could not be completed."
   },
-  "m_failed_to_load_saved_states_eba79a18": {
-    "message": "Error al cargar los estados guardados.",
-    "description": "Failed to load saved states."
-  },
-  "m_failed_to_save_state_f7ddf0e7": {
-    "message": "No se ha podido guardar el estado.",
-    "description": "Failed to save state."
-  },
   "m_1_saved_70a9d181": {
     "message": "$slot_1$ guardado",
     "description": "$1 saved",
@@ -866,14 +858,6 @@
   "m_export_e86349d3": {
     "message": "Exportar",
     "description": "Export"
-  },
-  "m_failed_to_update_saved_states_915ee649": {
-    "message": "No se han podido actualizar los estados guardados.",
-    "description": "Failed to update saved states."
-  },
-  "m_failed_to_prepare_saved_state_4e725642": {
-    "message": "No se ha podido preparar el estado guardado.",
-    "description": "Failed to prepare saved state."
   },
   "m_select_at_least_one_item_before_exporting_c009f5e7": {
     "message": "Selecciona al menos un elemento antes de exportar.",
@@ -936,22 +920,6 @@
       }
     }
   },
-  "m_rename_saved_state_5dfd733d": {
-    "message": "Cambiar nombre del estado guardado",
-    "description": "Rename saved state"
-  },
-  "m_saved_state_name_3d927c88": {
-    "message": "Nombre del estado guardado",
-    "description": "Saved state name"
-  },
-  "m_enter_a_saved_state_name_9fd29047": {
-    "message": "Introduce un nombre para el estado guardado.",
-    "description": "Enter a saved state name."
-  },
-  "m_delete_saved_state_84940685": {
-    "message": "¿Desea eliminar el estado guardado?",
-    "description": "Delete saved state?"
-  },
   "m_1_will_be_permanently_deleted_a8c73725": {
     "message": "«$slot_1$» se eliminará de forma permanente.",
     "description": "\"$1\" will be permanently deleted.",
@@ -1001,10 +969,6 @@
   "m_import_573e0af4": {
     "message": "Importar",
     "description": "Import"
-  },
-  "m_saved_states_93462486": {
-    "message": "Estados guardados",
-    "description": "Saved States"
   },
   "m_cookie_name_daf59b6e": {
     "message": "Nombre de Cookie",
@@ -2166,23 +2130,6 @@
       }
     }
   },
-  "m_a_saved_state_with_this_id_already_exists_reload_d5d699bd": {
-    "message": "Ya existe un estado guardado con este ID. Actualiza los estados guardados e inténtalo de nuevo.",
-    "description": "A saved state with this ID already exists. Reload Saved States and try again."
-  },
-  "m_this_saved_state_no_longer_exists_reload_saved_s_2606c3f0": {
-    "message": "Este estado guardado ya no existe. Actualiza los estados guardados y selecciona otro estado.",
-    "description": "This saved state no longer exists. Reload Saved States and select another state."
-  },
-  "m_saved_states_is_limited_to_1_states_return_to_th_c6f09f4f": {
-    "message": "Los «Estados guardados» tienen un límite de $slot_1$ estados. Vuelve a la lista de «Estados guardados» y elimina los estados que no utilices antes de guardar o copiar otro estado. Tus estados actuales no se han modificado.",
-    "description": "Saved States is limited to $1 states. Return to the Saved States list and delete unused states before saving or copying another state. Your existing states have not been changed.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
   "m_chrome_limit_1_2_3949d5f2": {
     "message": " (Límite de Chrome: $slot_1$$slot_2$)",
     "description": " (Chrome limit: $1$2)",
@@ -2195,35 +2142,9 @@
       }
     }
   },
-  "m_extension_storage_is_full_1_return_to_the_saved__c0d6cf4b": {
-    "message": "El almacenamiento de la extensión está lleno $slot_1$. Vuelve a la lista de «Estados guardados» y elimina los estados que no utilices, o guarda menos entradas de datos del sitio, y vuelve a intentarlo. Tus estados actuales no se han modificado.",
-    "description": "Extension storage is full$1. Return to the Saved States list and delete unused states, or save fewer site data entries, then try again. Your existing states have not been changed.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_profile_must_be_an_object_d72872c": {
-    "message": "El perfil debe ser un objeto.",
-    "description": "Profile must be an object."
-  },
-  "m_profile_name_is_required_19a1effa": {
-    "message": "Es obligatorio indicar el nombre del perfil.",
-    "description": "Profile name is required."
-  },
   "m_enter_a_value_for_1_91a86c1b": {
     "message": "Introduce un valor para $slot_1$.",
     "description": "Enter a value for $1.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_missing_profile_variables_1_1592cd58": {
-    "message": "Faltan variables de perfil: $slot_1$.",
-    "description": "Missing profile variables: $1.",
     "placeholders": {
       "slot_1": {
         "content": "$1"
@@ -2274,14 +2195,6 @@
         "content": "$1"
       }
     }
-  },
-  "m_profile_variables_require_a_valid_name_and_captu_58575d16": {
-    "message": "Las variables de perfil requieren un nombre válido y un valor capturado.",
-    "description": "Profile variables require a valid name and captured value."
-  },
-  "m_profile_variable_names_must_be_valid_and_unique_dbee74c8": {
-    "message": "Los nombres de las variables de perfil deben ser válidos y únicos.",
-    "description": "Profile variable names must be valid and unique."
   },
   "m_conditional_storage_values_must_be_strings_or_nu_f66e578c": {
     "message": "Los valores de almacenamiento condicional deben ser cadenas de caracteres o nulos.",
@@ -2690,25 +2603,9 @@
     "message": "Vista previa de la exportación",
     "description": "Export preview"
   },
-  "m_saved_states_a5eae766": {
-    "message": "Estados guardados",
-    "description": "Saved states"
-  },
-  "m_how_saved_states_work_7efa7c25": {
-    "message": "Cómo funcionan los estados guardados",
-    "description": "How saved states work"
-  },
   "m_0_saved_43d1ba2c": {
     "message": "0 guardados",
     "description": "0 saved"
-  },
-  "m_save_current_state_27cc8b68": {
-    "message": "Guardar estado actual",
-    "description": "Save current state"
-  },
-  "m_no_saved_states_3f60a5e1": {
-    "message": "No hay estados guardados",
-    "description": "No saved states"
   },
   "m_tags_76bda0c0": {
     "message": "Etiquetas",
@@ -2734,14 +2631,6 @@
     "message": "Variables",
     "description": "Variables"
   },
-  "m_save_state_fb44729d": {
-    "message": "Guardar estado",
-    "description": "Save state"
-  },
-  "m_apply_saved_state_f8327dc5": {
-    "message": "Aplicar estado guardado",
-    "description": "Apply saved state"
-  },
   "m_map_saved_origin_to_current_target_367fc6c1": {
     "message": "Asigna el origen del sitio web guardado al sitio web de destino actual",
     "description": "Map saved origin to current target"
@@ -2750,56 +2639,9 @@
     "message": "Vista previa de los cambios",
     "description": "Preview changes"
   },
-  "m_a_saved_state_keeps_a_reusable_set_of_cookies_lo_7feb125b": {
-    "message": "Un estado guardado conserva un conjunto reutilizable de Cookies, Local Storage y Session Storage para un sitio.",
-    "description": "A saved state keeps a reusable set of Cookies, Local Storage, and Session Storage for a site."
-  },
-  "m_save_the_current_state_166690d7": {
-    "message": "Guardar el estado actual",
-    "description": "Save the current state"
-  },
-  "m_open_the_site_state_you_want_to_reuse_then_selec_5ce0052": {
-    "message": "Abre el estado del sitio que quieras reutilizar y, a continuación, selecciona $slot_1$.",
-    "description": "Open the site state you want to reuse, then select $1.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
   "m_choose_the_capture_scope_the_current_data_view_s_529cd2f6": {
     "message": "Elige el ámbito de captura: la vista de datos actual, los elementos seleccionados o todos los datos del sitio.",
     "description": "Choose the capture scope: the current data view, selected items, or all site data."
-  },
-  "m_add_optional_variables_then_save_saved_states_st_dd227e3": {
-    "message": "Añade variables opcionales y, a continuación, guarda. Los estados guardados permanecen en este navegador a menos que los exportes.",
-    "description": "Add optional variables, then save. Saved states stay in this browser unless you export them."
-  },
-  "m_enter_one_captured_value_per_line_matching_value_22f4016": {
-    "message": "Introduce un valor capturado por línea. Los valores coincidentes en los datos guardados se sustituyen por una variable.",
-    "description": "Enter one captured value per line. Matching values in the saved data are replaced with a variable."
-  },
-  "m_prefills_1_when_applying_the_saved_state_e33e2ad4": {
-    "message": "Rellena automáticamente $slot_1$ al aplicar el estado guardado.",
-    "description": "Prefills $1 when applying the saved state.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_asks_for_the_value_every_time_and_does_not_store_cb4d0df3": {
-    "message": "Solicita el valor cada vez y no almacena $slot_1$ en el estado guardado.",
-    "description": "Asks for the value every time and does not store $1 in the saved state.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_apply_a_saved_state_504c0672": {
-    "message": "Aplicar un estado guardado",
-    "description": "Apply a saved state"
   },
   "m_select_1_and_enter_any_requested_variables_c8ff81f6": {
     "message": "Selecciona $slot_1$ e introduce las variables solicitadas.",
@@ -2813,10 +2655,6 @@
   "m_for_a_different_origin_explicitly_enable_origin__b4821030": {
     "message": "Para un origen diferente, habilita explícitamente la asignación de origen.",
     "description": "For a different origin, explicitly enable origin mapping."
-  },
-  "m_preview_the_changes_and_conflict_handling_before_29ad5a": {
-    "message": "Previsualiza los cambios y la gestión de conflictos antes de aplicarlos.",
-    "description": "Preview the changes and conflict handling before applying them."
   },
   "m_the_storage_change_could_not_be_verified_after_w_7a7ef6a4": {
     "message": "No se ha podido verificar el cambio en el almacenamiento tras el proceso de escritura.",
@@ -2845,6 +2683,10 @@
   "m_settings_4b058728": {
     "message": "Configuración",
     "description": "Settings"
+  },
+  "m_report_an_issue_51325705": {
+    "message": "Informar de un problema",
+    "description": "Report an issue"
   },
   "m_language_9a73db9b": {
     "message": "Idioma",
@@ -2937,5 +2779,317 @@
   "m_read_cookies_localstorage_and_sessionstorage_on__6823d6d4": {
     "message": "Leer cookies, localStorage y sessionStorage en todos los sitios HTTP/HTTPS que visites. Desactívalo para solicitar acceso en los sitios nuevos.",
     "description": "Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit. Turn off to ask for access on new sites."
+  },
+  "m_clear_all_site_data_58163661": {
+    "message": "¿Borrar todos los datos del sitio?",
+    "description": "Clear all site data?"
+  },
+  "m_this_will_delete_all_cookies_local_storage_and_s_d18a064a": {
+    "message": "Se eliminarán todas las cookies, el almacenamiento local y el almacenamiento de sesión de la página actual.",
+    "description": "This will delete all Cookies, Local Storage, and Session Storage for the current page."
+  },
+  "m_clear_all_797a9445": {
+    "message": "Borrar todo",
+    "description": "Clear all"
+  },
+  "m_no_site_data_to_clear_95a1c945": {
+    "message": "No hay datos del sitio para borrar.",
+    "description": "No site data to clear."
+  },
+  "m_failed_to_clear_site_data_2f1048cd": {
+    "message": "No se pudieron borrar los datos del sitio.",
+    "description": "Failed to clear site data."
+  },
+  "m_clear_all_site_data_7400b084": {
+    "message": "Borrar todos los datos del sitio",
+    "description": "Clear all site data"
+  },
+  "m_cleared_1_site_data_items_3b4ad513": {
+    "message": "Se borraron $slot_1$ elementos de datos del sitio.",
+    "description": "Cleared $1 site data items.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_cleared_1_site_data_items_2_failed_8ff973d7": {
+    "message": "Se borraron $slot_1$ elementos de datos del sitio y $slot_2$ fallaron.",
+    "description": "Cleared $1 site data items; $2 failed.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      },
+      "slot_2": {
+        "content": "$2"
+      }
+    }
+  },
+  "m_clear_all_cookies_local_storage_and_session_stor_b87a6c20": {
+    "message": "Borrar todas las cookies, el almacenamiento local y el almacenamiento de sesión de esta página",
+    "description": "Clear all cookies, Local Storage, and Session Storage for this page"
+  },
+  "m_clear_all_current_page_cookies_and_storage_318a6ce8": {
+    "message": "Borrar todas las cookies y el almacenamiento de la página actual",
+    "description": "Clear all current page cookies and storage"
+  },
+  "m_generate_snapshots_1f15751b": {
+    "message": "Generar instantáneas",
+    "description": "Generate snapshots"
+  },
+  "m_snapshots_7eadfa7a": {
+    "message": "Instantáneas",
+    "description": "Snapshots"
+  },
+  "m_back_to_snapshots_62d5bad6": {
+    "message": "Volver a las instantáneas",
+    "description": "Back to snapshots"
+  },
+  "m_how_snapshots_work_c7397669": {
+    "message": "Cómo funcionan las instantáneas",
+    "description": "How snapshots work"
+  },
+  "m_generate_snapshot_788d132a": {
+    "message": "Generar instantánea",
+    "description": "Generate snapshot"
+  },
+  "m_no_snapshots_yet_47bb8b61": {
+    "message": "Aún no hay instantáneas",
+    "description": "No snapshots yet"
+  },
+  "m_save_snapshot_f41942fc": {
+    "message": "Guardar instantánea",
+    "description": "Save snapshot"
+  },
+  "m_restore_snapshot_7c0db9a3": {
+    "message": "Restaurar instantánea",
+    "description": "Restore snapshot"
+  },
+  "m_restore_ff87f71": {
+    "message": "Restaurar",
+    "description": "Restore"
+  },
+  "m_rename_snapshot_344d9f9": {
+    "message": "Cambiar el nombre de la instantánea",
+    "description": "Rename snapshot"
+  },
+  "m_snapshot_name_80d5bab4": {
+    "message": "Nombre de la instantánea",
+    "description": "Snapshot name"
+  },
+  "m_enter_a_snapshot_name_9ae7e219": {
+    "message": "Escribe un nombre para la instantánea.",
+    "description": "Enter a snapshot name."
+  },
+  "m_delete_snapshot_b15dc507": {
+    "message": "¿Eliminar la instantánea?",
+    "description": "Delete snapshot?"
+  },
+  "m_failed_to_load_snapshots_9e07677c": {
+    "message": "No se pudieron cargar las instantáneas.",
+    "description": "Failed to load snapshots."
+  },
+  "m_failed_to_save_snapshot_e4b52014": {
+    "message": "No se pudo guardar la instantánea.",
+    "description": "Failed to save snapshot."
+  },
+  "m_failed_to_update_snapshots_42038f63": {
+    "message": "No se pudieron actualizar las instantáneas.",
+    "description": "Failed to update snapshots."
+  },
+  "m_failed_to_prepare_snapshot_20d7b3e4": {
+    "message": "No se pudo preparar la instantánea.",
+    "description": "Failed to prepare snapshot."
+  },
+  "m_a_snapshot_captures_site_data_so_you_can_restore_e7e1a196": {
+    "message": "Una instantánea captura datos del sitio, como las cookies, el almacenamiento local y el almacenamiento de sesión, para que puedas restaurarlos más adelante.",
+    "description": "A snapshot captures site data so you can restore it later, including Cookies, Local Storage, and Session Storage."
+  },
+  "m_open_the_site_you_want_to_capture_then_select_1_b3f1a173": {
+    "message": "Abre el sitio del que quieres capturar datos y selecciona $slot_1$.",
+    "description": "Open the site you want to capture, then select $1.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_add_optional_variables_then_save_the_snapshot_sn_12aea698": {
+    "message": "Añade variables si lo necesitas y guarda la instantánea. Las instantáneas se guardan en este navegador salvo que las exportes.",
+    "description": "Add optional variables, then save the snapshot. Snapshots stay in this browser unless you export them."
+  },
+  "m_enter_one_captured_value_per_line_matching_value_bb3bf4bf": {
+    "message": "Escribe un valor capturado por línea. Los valores coincidentes de la instantánea se sustituyen por una variable.",
+    "description": "Enter one captured value per line. Matching values in the snapshot are replaced with a variable."
+  },
+  "m_prefills_1_when_restoring_the_snapshot_cd802551": {
+    "message": "Rellena el campo con $slot_1$ al restaurar la instantánea.",
+    "description": "Prefills $1 when restoring the snapshot.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_asks_for_the_value_each_time_and_omits_1_from_th_ad6e737": {
+    "message": "Pide el valor cada vez y omite $slot_1$ de la instantánea.",
+    "description": "Asks for the value each time and omits $1 from the snapshot.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_restore_a_snapshot_3a7d80fe": {
+    "message": "Restaurar una instantánea",
+    "description": "Restore a snapshot"
+  },
+  "m_preview_the_changes_and_conflict_handling_before_d5a7bb8a": {
+    "message": "Revisa los cambios y cómo se resolverán los conflictos antes de restaurar la instantánea.",
+    "description": "Preview the changes and conflict handling before restoring the snapshot."
+  },
+  "m_a_snapshot_with_this_id_already_exists_reopen_sn_32cfa511": {
+    "message": "Ya existe una instantánea con este ID. Vuelve a abrir la lista de instantáneas e inténtalo de nuevo.",
+    "description": "A snapshot with this ID already exists. Reopen Snapshots and try again."
+  },
+  "m_this_snapshot_no_longer_exists_reopen_snapshots__44603a47": {
+    "message": "Esta instantánea ya no existe. Vuelve a abrir la lista de instantáneas y selecciona otra.",
+    "description": "This snapshot no longer exists. Reopen Snapshots and select another snapshot."
+  },
+  "m_you_can_save_up_to_1_snapshots_delete_unused_sna_3813ffee": {
+    "message": "Puedes guardar hasta $slot_1$ instantáneas. Elimina las que no uses antes de crear o duplicar una.",
+    "description": "You can save up to $1 snapshots. Delete unused snapshots before creating or duplicating one.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_extension_storage_is_full_1_delete_unused_snapsh_9af08e70": {
+    "message": "El almacenamiento de la extensión está lleno$slot_1$. Elimina las instantáneas que no uses o captura menos datos del sitio y vuelve a intentarlo.",
+    "description": "Extension storage is full$1. Delete unused snapshots or capture fewer site data entries and try again.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_snapshot_must_be_an_object_b0b50c5d": {
+    "message": "La instantánea debe ser un objeto.",
+    "description": "Snapshot must be an object."
+  },
+  "m_snapshot_name_is_required_7992c481": {
+    "message": "El nombre de la instantánea es obligatorio.",
+    "description": "Snapshot name is required."
+  },
+  "m_missing_snapshot_variables_1_b01c09d5": {
+    "message": "Faltan estas variables de la instantánea: $slot_1$.",
+    "description": "Missing snapshot variables: $1.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_snapshot_variables_require_a_valid_name_and_capt_a5078507": {
+    "message": "Las variables de la instantánea requieren un nombre válido y un valor capturado.",
+    "description": "Snapshot variables require a valid name and captured value."
+  },
+  "m_snapshot_variable_names_must_be_valid_and_unique_53fb2f65": {
+    "message": "Los nombres de las variables de la instantánea deben ser válidos y únicos.",
+    "description": "Snapshot variable names must be valid and unique."
+  },
+  "m_restore_selected_items_9647cd52": {
+    "message": "Restaurar elementos seleccionados",
+    "description": "Restore selected items"
+  },
+  "m_restoring_snapshot_9c91b71a": {
+    "message": "Restaurando instantánea",
+    "description": "Restoring snapshot"
+  },
+  "m_snapshot_restore_complete_9724ea5a": {
+    "message": "Instantánea restaurada",
+    "description": "Snapshot restore complete"
+  },
+  "m_snapshot_restore_failed_aeac883c": {
+    "message": "No se pudo restaurar la instantánea",
+    "description": "Snapshot restore failed"
+  },
+  "m_undo_restore_b2ea8ce9": {
+    "message": "Deshacer restauración",
+    "description": "Undo restore"
+  },
+  "m_undoing_restore_74c7f75b": {
+    "message": "Deshaciendo restauración",
+    "description": "Undoing restore"
+  },
+  "m_restore_undone_f3274c84": {
+    "message": "Restauración deshecha",
+    "description": "Restore undone"
+  },
+  "m_could_not_undo_the_restore_f73275b8": {
+    "message": "No se pudo deshacer la restauración.",
+    "description": "Could not undo the restore."
+  },
+  "m_open_tabs_8f8a0cf3": {
+    "message": "Pestañas abiertas",
+    "description": "Open tabs"
+  },
+  "m_other_domains_with_cookies_d3762d87": {
+    "message": "Otros dominios con cookies",
+    "description": "Other domains with cookies"
+  },
+  "m_browse_site_data_613fbbfa": {
+    "message": "Explorar los datos del sitio",
+    "description": "Browse site data"
+  },
+  "m_open_a_page_on_this_site_to_view_its_local_stora_2c69bef1": {
+    "message": "Abre una página de este sitio para ver su almacenamiento local o de sesión.",
+    "description": "Open a page on this site to view its Local Storage or Session Storage."
+  },
+  "m_clear_all_cookies_for_this_domain_3eed97cd": {
+    "message": "Borrar todas las cookies de este dominio",
+    "description": "Clear all cookies for this domain"
+  },
+  "m_clear_all_cookies_203e7bb": {
+    "message": "¿Borrar todas las cookies?",
+    "description": "Clear all cookies?"
+  },
+  "m_this_will_delete_all_cookies_for_the_selected_do_4c9297b9": {
+    "message": "Se borrarán todas las cookies del dominio seleccionado.",
+    "description": "This will delete all cookies for the selected domain."
+  },
+  "m_search_domains_546ca224": {
+    "message": "Buscar dominios",
+    "description": "Search domains"
+  },
+  "m_no_matching_domains_5aa846cc": {
+    "message": "No hay dominios que coincidan",
+    "description": "No matching domains"
+  },
+  "m_total_1_2f0009d8": {
+    "message": "$slot_1$ en total",
+    "description": "total $1",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_this_tab_is_sleeping_open_it_in_chrome_to_read_i_ee603c09": {
+    "message": "Esta pestaña está en reposo. Ábrela en Chrome para leer sus datos almacenados.",
+    "description": "This tab is sleeping. Open it in Chrome to read its storage."
+  },
+  "m_chrome_blocked_access_to_this_page_open_the_orig_7daa108e": {
+    "message": "Chrome ha bloqueado el acceso a esta página. Abre el sitio web original e inténtalo de nuevo.",
+    "description": "Chrome blocked access to this page. Open the original website and try again."
+  },
+  "m_wake_tab_and_read_storage_7f66f40": {
+    "message": "Reactivar la pestaña y leer sus datos",
+    "description": "Wake tab and read storage"
+  },
+  "m_this_tab_is_sleeping_use_refresh_to_wake_it_and__cd0b9513": {
+    "message": "Esta pestaña está en reposo. Pulsa Actualizar para reactivarla y leer sus datos almacenados.",
+    "description": "This tab is sleeping. Use Refresh to wake it and read its storage."
   }
 }

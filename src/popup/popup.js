@@ -1,25 +1,11 @@
 import { t, initializeI18n, localizeDocument, onLanguageChanged } from "../shared/i18n.js";
 import { createSettingsController } from "./popup-settings.js";
-import {
-  activateTab,
-  getActiveTab,
-  getWindowHttpTabs,
-  hasSitePermission,
-  openSidePanel,
-  reloadTab,
-  watchCookieChanges
-} from "../shared/cookie-api.js";
+import { createSiteController } from "./popup-site-controller.js";
+import { initializeOverlayScrollbars } from "./popup-overlay-scrollbars.js";
 import {
   FAVORITE_SITE_DATA_IDS_KEY,
-  ALL_SITES_ACCESS_KEY,
-  ALL_SITES_ACCESS_GENERATION_KEY,
-  SITE_ACCESS_CONSENTS_KEY,
   getFavoriteSiteDataIds,
-  getAllSitesAccessIntent,
-  getSiteAccessConsentStorageKey,
   getLastViewedSiteData,
-  hasSiteAccessConsent,
-  isAllSitesAccessStorageChange,
   getPreferences,
   normalizeLastViewedSiteData,
   setFavoriteSiteDataId,
@@ -43,11 +29,11 @@ import {
   getStorageTypeLabel,
   toStorageRow
 } from "../shared/storage-format.js";
-import { getDisplayHost, getSiteOrigin, isSupportedPageUrl } from "../shared/url.js";
+import { getDisplayHost, getSiteOrigin, getTabFaviconUrl, isSupportedPageUrl } from "../shared/url.js";
 import { getAutoValueToolOutput } from "../shared/value-tools.js";
 import { createCookiePair, createStoragePair } from "../shared/pair-parser.js";
 import { runOperation } from "../shared/operation-client.js";
-import { operationToBatchResult } from "../shared/operation-presentation.js";
+import { operationItemsFromSiteDataRows, operationToBatchResult } from "../shared/operation-presentation.js";
 import { getSiteDataItemId } from "../shared/item-identity.js";
 import { assertOperationContext, createOperationContext, reloadOperationTarget } from "../shared/operation-context.js";
 import {
@@ -65,8 +51,9 @@ import {
   VALUE_TOOL_DEFINITIONS
 } from "./popup-config.js";
 import {
+  readAllSiteDataRows,
   readSiteDataRows,
-  resolveCookieStoreId
+  toTargetTab
 } from "./popup-data-service.js";
 import { cancelDialogFromBackdrop, createDialogController } from "./popup-dialogs.js";
 import { createClipboardFeedback, createStatusController, writeClipboard } from "./popup-feedback.js";
@@ -76,14 +63,12 @@ import { createPopupHistoryController } from "./popup-history-controller.js";
 import { createPopupItemActionsController } from "./popup-item-actions-controller.js";
 import { createEditorDraftStore, getEditorDraftKey, getEditorRowSignature } from "./popup-editor-drafts.js";
 import { createOperationsView } from "./popup-operations-view.js";
-import { requestConfirmedAllSitesPermission, requestConfirmedSitePermission } from "../shared/site-access-permission.js";
 
 const state = {
-  tab: null,
-  tabs: [],
+  get tab() { return siteController.tab; },
+  get cookieStoreId() { return siteController.cookieStoreId; },
   dataView: "cookies",
   rows: [],
-  cookieStoreId: "",
   selectedId: "",
   siteOrigin: null,
   rememberedSelectedIds: normalizeLastViewedSiteData(null).selectedIds,
@@ -109,11 +94,8 @@ const state = {
   toolOutputText: "",
   toolOutputTitle: "",
   emptyMessage: t("No cookies for this page"),
-  ignoreCookieChangesUntil: 0,
   loading: false,
-  busy: false,
-  sitePermissionGranted: false,
-  siteAccessConsentGranted: false
+  busy: false
 };
 
 const COPY_MODES = Object.freeze({
@@ -130,12 +112,6 @@ let lastViewedSavePromise = Promise.resolve();
 let workbenchPromise = null;
 let workbenchOpening = false;
 let selectedCopyMode = "value";
-let refreshRequestId = 0;
-let cookieRefreshTimer = 0;
-let sitePermissionRequestPending = false;
-let siteAccessRefreshPending = false;
-let siteAccessStateChecks = 0;
-let dismissedSiteAccessOrigin = "";
 let renderedEditor = null;
 const editorDrafts = createEditorDraftStore();
 const pendingFavoriteIds = new Set();
@@ -143,24 +119,12 @@ const pendingFavoriteIds = new Set();
 const elements = {
   hostLabel: document.querySelector("#hostLabel"),
   siteIcon: document.querySelector("#siteIcon"),
-  cookieCount: document.querySelector("#cookieCount"),
-  siteSelect: document.querySelector("#siteSelect"),
   dataViewButtons: Array.from(document.querySelectorAll(".data-switch button[data-view]")),
   searchInput: document.querySelector("#searchInput"),
   refreshControl: document.querySelector("#refreshControl"),
   refreshButton: document.querySelector("#refreshButton"),
   openSidePanelButton: document.querySelector("#openSidePanelButton"),
   autoRefreshToggle: document.querySelector("#autoRefreshToggle"),
-  siteAccessDialog: document.querySelector("#siteAccessDialog"),
-  siteAccessDialogDetail: document.querySelector("#siteAccessDialogDetail"),
-  siteAccessDialogError: document.querySelector("#siteAccessDialogError"),
-  siteAccessDialogAllSitesButton: document.querySelector("#siteAccessDialogAllSitesButton"),
-  siteAccessDialogAllowButton: document.querySelector("#siteAccessDialogAllowButton"),
-  siteAccessDialogCancelButton: document.querySelector("#siteAccessDialogCancelButton"),
-  allSitesAccessDialog: document.querySelector("#allSitesAccessDialog"),
-  allSitesAccessDialogError: document.querySelector("#allSitesAccessDialogError"),
-  allSitesAccessDialogConfirmButton: document.querySelector("#allSitesAccessDialogConfirmButton"),
-  allSitesAccessDialogCancelButton: document.querySelector("#allSitesAccessDialogCancelButton"),
   siteAccessState: document.querySelector("#siteAccessState"),
   requestPermissionButton: document.querySelector("#requestPermissionButton"),
   statusBar: document.querySelector("#statusBar"),
@@ -176,6 +140,7 @@ const elements = {
   exportButton: document.querySelector("#exportButton"),
   importButton: document.querySelector("#importButton"),
   profilesButton: document.querySelector("#profilesButton"),
+  clearSiteDataButton: document.querySelector("#clearSiteDataButton"),
   nameSortHeader: document.querySelector(".name-sort-header"),
   nameSortButton: document.querySelector("#nameSortButton"),
   nameSortLabel: document.querySelector("#nameSortLabel"),
@@ -253,11 +218,39 @@ const elements = {
   historyDetailNote: document.querySelector("#historyDetailNote")
 };
 
+const popupParams = new URLSearchParams(location.search);
+const surface = popupParams.get("surface") === "sidepanel" ? "sidepanel" : "popup";
+document.documentElement.dataset.surface = surface;
+document.body.dataset.surface = surface;
+
 const dialogController = createDialogController(elements);
 const requestDeleteConfirmation = dialogController.requestConfirmation;
 const requestTextInput = dialogController.requestTextInput;
 const { showStatus, clearStatus } = createStatusController(elements);
 const { showCopyFeedback, resetCopyFeedback } = createClipboardFeedback(elements.copyAnnouncement);
+const siteController = createSiteController({
+  surface,
+  requestPermissionButton: elements.requestPermissionButton,
+  view: {
+    get busy() { return state.busy; },
+    get loading() { return state.loading; },
+    get dataView() { return state.dataView; },
+    clearStatus,
+    getCurrentView,
+    rememberEditorDraft,
+    renderHeader,
+    renderViewChrome,
+    resetTargetRows,
+    restoreLastViewedSiteData,
+    setActiveTabIncognito: (incognito) => globalThis.cookieControllerTheme?.setActiveTabIncognito(incognito),
+    setBusy,
+    setLoading,
+    showRows: showSiteRows,
+    showStatus,
+    showUnavailableStorage
+  }
+});
+const { refreshData, suppressCookieWatcher } = siteController;
 let historyController;
 const historyView = createHistoryView({
   state,
@@ -320,32 +313,28 @@ const itemActions = createPopupItemActionsController({
   resetCopyFeedback
 });
 
-const popupParams = new URLSearchParams(location.search);
-const surface = popupParams.get("surface") === "sidepanel" ? "sidepanel" : "popup";
-document.documentElement.dataset.surface = surface;
-document.body.dataset.surface = surface;
 const operationsView = createOperationsView({
   state, clearHistoryDetail, renderHistory, loadRecentChanges: historyController.loadRecentChanges, refreshData,
   setBusy, showStatus, requestDeleteConfirmation
 });
+const refreshOverlayScrollbars = initializeOverlayScrollbars();
 
 document.addEventListener("DOMContentLoaded", initialize);
 
 async function initialize() {
   await initializeI18n();
   localizeDocument();
+  measureGlobalActionLabels();
+  void document.fonts.ready.then(measureGlobalActionLabels);
   bindEvents();
   const settings = createSettingsController({ onOpen: () => {
     setCopyMenuOpen(false);
     setValueToolsMenuOpen(false);
   }, onRequestAllSitesAccess: () => {
     settings.close();
-    showAllSitesAccessDialog({ source: "settings" });
-  }, onSiteAccessChanged: refreshSiteAccess, onSiteAccessRequestStateChange: (pending) => {
-    if (pending) dismissCurrentSiteAccessPrompt();
-    sitePermissionRequestPending = pending;
-    if (!pending && siteAccessRefreshPending) refreshSiteAccess();
-  } });
+    siteController.showAllSitesAccessDialog({ source: "settings" });
+  }, onSiteAccessChanged: siteController.refreshSiteAccess,
+  onSiteAccessRequestStateChange: siteController.handleSettingsPermissionRequest });
   onLanguageChanged(renderLanguage);
   operationsView.initialize();
 
@@ -356,15 +345,17 @@ async function initialize() {
   ]);
   await refreshData();
   await historyPromise;
-  startCookieWatcher();
+  siteController.startCookieWatcher();
   startFavoriteWatcher();
 }
 
 function renderLanguage() {
   rememberEditorDraft();
   localizeDocument();
+  siteController.renderSiteOptions();
+  measureGlobalActionLabels();
   state.rows = state.rows.map(row => row.type ? toStorageRow(row.raw) : toCookieRow(row.raw));
-  state.emptyMessage = getCurrentView().emptyMessage;
+  state.emptyMessage = siteController.getStorageUnavailableMessage(state.tab) || getCurrentView().emptyMessage;
   renderViewChrome();
   renderHeader(state.tab);
   renderTable();
@@ -419,59 +410,16 @@ function bindEvents() {
   for (const button of elements.dataViewButtons) {
     button.addEventListener("click", () => setDataView(button.dataset.view));
   }
-  elements.siteSelect.addEventListener("change", switchToSelectedSite);
-  elements.refreshButton.addEventListener("click", () => void reloadCurrentPage());
-  elements.openSidePanelButton.addEventListener("click", openCurrentSidePanel);
-  elements.siteAccessDialogAllowButton.addEventListener("click", (event) => {
-    event.preventDefault();
-    void requestCurrentSitePermission();
-  });
-  elements.siteAccessDialogAllSitesButton.addEventListener("click", () => showAllSitesAccessDialog());
-  elements.allSitesAccessDialogConfirmButton.addEventListener("click", () => {
-    // Invoke the native permission request directly from this second confirmation click.
-    void requestCurrentSitePermission({ allSites: true });
-  });
-  elements.requestPermissionButton.addEventListener("click", () => showSiteAccessDialog(state.tab?.url, { force: true }));
-  elements.siteAccessDialog.addEventListener("close", () => {
-    if (elements.allSitesAccessDialog.open && elements.allSitesAccessDialog.dataset.source !== "settings") {
-      elements.allSitesAccessDialog.close("cancel");
-    }
-    if (elements.siteAccessDialog.returnValue !== "allow") elements.requestPermissionButton.focus();
-  });
-  elements.allSitesAccessDialog.addEventListener("close", () => {
-    if (sitePermissionRequestPending) return;
-    if (elements.allSitesAccessDialog.dataset.source === "settings") document.querySelector("#settingsButton").focus();
-    else if (elements.siteAccessDialog.open) elements.siteAccessDialogAllSitesButton.focus();
-  });
-  for (const dialog of [elements.siteAccessDialog, elements.allSitesAccessDialog]) {
-    dialog.addEventListener("cancel", (event) => {
-      if (sitePermissionRequestPending) event.preventDefault();
-    });
-    dialog.addEventListener("click", (event) => {
-      if (!sitePermissionRequestPending) cancelDialogFromBackdrop(event);
-    });
-  }
-  chrome.permissions.onAdded.addListener(refreshSiteAccess);
-  chrome.permissions.onRemoved.addListener((permissions) => {
-    if (permissions.origins?.some(origin => origin === "<all_urls>" || origin.endsWith("://*/*"))) {
-      void refreshAfterAllSitesDisabled();
-    } else refreshSiteAccess();
-  });
-  chrome.storage.onChanged.addListener((changes, area) => {
-    if (area === "local" && changes[ALL_SITES_ACCESS_KEY]?.newValue === false) {
-      void refreshAfterAllSitesDisabled(changes);
-      return;
-    }
-    if (area === "local" && (isAllSitesAccessStorageChange(changes) || changes[SITE_ACCESS_CONSENTS_KEY] || changes[getSiteAccessConsentStorageKey(state.tab?.url)])) {
-      refreshSiteAccess();
-    }
-  });
+  elements.refreshButton.addEventListener("click", () => void siteController.reloadCurrentPage());
+  elements.openSidePanelButton.addEventListener("click", siteController.openCurrentSidePanel);
+  siteController.bindEvents();
   elements.closeStatusButton.addEventListener("click", clearStatus);
   elements.selectAllCheckbox.addEventListener("change", toggleSelectAllVisible);
   elements.selectionCount.addEventListener("click", toggleSelectedOnly);
   elements.nameSortButton.addEventListener("click", toggleNameSort);
   elements.batchEditButton.addEventListener("click", itemActions.batchEditSelected);
   elements.batchDeleteButton.addEventListener("click", itemActions.batchDeleteSelected);
+  elements.clearSiteDataButton.addEventListener("click", () => void clearCurrentSiteData());
   elements.exportButton.addEventListener("click", () => void openWorkbench("export"));
   elements.importButton.addEventListener("click", () => void openWorkbench("import"));
   elements.profilesButton.addEventListener("click", () => void openWorkbench("profiles"));
@@ -717,55 +665,42 @@ function handleValueToolsMenuKeydown(event) {
 }
 
 function updateRefreshControlState() {
-  const label = t`Refresh ${t("Current page")}`;
+  const label = !isCookieView() && state.tab?.discarded && !state.tab.unavailable
+    ? t("Wake tab and read storage")
+    : siteController.hasSelectedSite ? t("Refresh data") : t`Refresh ${t("Current page")}`;
   elements.refreshButton.title = label;
   elements.refreshButton.setAttribute("aria-label", label);
 }
 
-async function reloadCurrentPage() {
-  if (state.busy || state.loading || !Number.isInteger(state.tab?.id)) {
-    return;
-  }
+function resetTargetRows() {
+  state.rows = [];
+  state.selectedId = "";
+  state.selectedIds.clear();
+  renderTable();
+  renderSelectedItem();
+}
 
-  const tabId = state.tab.id;
-  try {
-    await reloadTab(tabId);
-    await waitForTabLoad(tabId);
-    if (surface === "sidepanel" && state.tab?.id === tabId) {
-      await refreshData({ preserveStatus: true });
+function showSiteRows(rows, emptyMessage, { clearSelection = false, reconcileSelection = false } = {}) {
+  state.rows = rows;
+  state.emptyMessage = emptyMessage;
+  if (clearSelection) state.selectedId = "";
+  if (reconcileSelection) {
+    if (state.selectedId && !rows.some((row) => row.id === state.selectedId)) {
+      state.selectedId = "";
+      rememberCurrentSelection();
     }
-  } catch (error) {
-    showStatus(error?.message || t("Refresh data"), "error");
+    pruneSelectedIds();
   }
+  renderTable();
+  renderSelectedItem();
 }
 
-function waitForTabLoad(tabId, timeout = 10000) {
-  if (!chrome.tabs?.onUpdated) {
-    return Promise.resolve();
-  }
-
-  return new Promise((resolve) => {
-    let settled = false;
-    const finish = () => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      chrome.tabs.onUpdated.removeListener(listener);
-      window.clearTimeout(timer);
-      resolve();
-    };
-    const listener = (updatedTabId, changeInfo) => {
-      if (updatedTabId === tabId && changeInfo.status === "complete") {
-        finish();
-      }
-    };
-    const timer = window.setTimeout(finish, timeout);
-    chrome.tabs.onUpdated.addListener(listener);
-  });
+function showUnavailableStorage(message) {
+  state.emptyMessage = message;
+  updateRefreshControlState();
 }
 
-async function restoreLastViewedSiteData(url, requestId) {
+async function restoreLastViewedSiteData(url, isCurrent) {
   const siteOrigin = getSiteOrigin(url);
   if (state.siteOrigin === siteOrigin) {
     return;
@@ -778,7 +713,7 @@ async function restoreLastViewedSiteData(url, requestId) {
     // A storage failure should not prevent the current site's data from loading.
   }
 
-  if (requestId !== refreshRequestId) {
+  if (!isCurrent()) {
     return;
   }
 
@@ -840,119 +775,6 @@ async function setDataView(view) {
   renderHistory();
   persistLastViewedSiteData();
   await refreshData();
-}
-
-async function refreshData({ preserveStatus = false } = {}) {
-  window.clearTimeout(cookieRefreshTimer);
-  rememberEditorDraft();
-  const requestId = ++refreshRequestId;
-  setLoading(true);
-  if (!preserveStatus) clearStatus();
-  state.sitePermissionGranted = false;
-  state.siteAccessConsentGranted = false;
-  renderViewChrome();
-
-  try {
-    const tab = await getActiveTab();
-    if (requestId !== refreshRequestId) {
-      return;
-    }
-    const previousTarget = state.tab ? `${state.tab.id}:${state.tab.url}` : "";
-    const nextTarget = tab ? `${tab.id}:${tab.url}` : "";
-    if (getSiteOrigin(state.tab?.url) !== getSiteOrigin(tab?.url)) dismissedSiteAccessOrigin = "";
-    state.tab = tab;
-    if (previousTarget !== nextTarget) {
-      closeSiteAccessDialogs("cancel");
-      state.rows = [];
-      state.selectedId = "";
-      state.selectedIds.clear();
-      state.cookieStoreId = "";
-      renderTable();
-      renderSelectedItem();
-    }
-    globalThis.cookieControllerTheme?.setActiveTabIncognito(tab?.incognito);
-    state.cookieStoreId = "";
-    renderHeader(tab);
-
-    const supportedPage = Boolean(tab?.url && isSupportedPageUrl(tab.url));
-    await Promise.all([
-      restoreLastViewedSiteData(tab?.url, requestId),
-      refreshSiteOptions(tab?.id, requestId)
-    ]);
-    if (requestId !== refreshRequestId) {
-      return;
-    }
-    const view = getCurrentView();
-
-    if (!supportedPage) {
-      state.rows = [];
-      state.selectedId = "";
-      state.emptyMessage = t("This page is not supported");
-      renderHeader(tab);
-      renderTable();
-      renderSelectedItem();
-      showStatus(view.unsupportedMessage, "error");
-      return;
-    }
-
-    const [sitePermissionGranted, siteAccessConsentGranted] = await Promise.all([
-      safeHasSitePermission(tab.url),
-      safeHasSiteAccessConsent(tab.url)
-    ]);
-    if (requestId !== refreshRequestId) {
-      return;
-    }
-    state.sitePermissionGranted = sitePermissionGranted;
-    state.siteAccessConsentGranted = siteAccessConsentGranted;
-    if (!sitePermissionGranted || !siteAccessConsentGranted) {
-      state.rows = [];
-      state.cookieStoreId = "";
-      state.selectedId = "";
-      state.emptyMessage = t("Site permission is required for this page.");
-      renderHeader(tab);
-      renderTable();
-      renderSelectedItem();
-      showSiteAccessDialog(tab.url);
-      return;
-    }
-
-    if (elements.siteAccessDialog.open && getSiteOrigin(elements.siteAccessDialog.dataset.url) === getSiteOrigin(tab.url)) {
-      closeSiteAccessDialogs("allow");
-    }
-    const cookieStoreId = await resolveCookieStoreId(tab);
-    if (requestId !== refreshRequestId) {
-      return;
-    }
-    state.cookieStoreId = cookieStoreId;
-    const rows = await readSiteDataRows(tab, state.dataView, state.cookieStoreId);
-    if (requestId !== refreshRequestId) {
-      return;
-    }
-    state.rows = rows;
-    state.emptyMessage = view.emptyMessage;
-
-    if (state.selectedId && !state.rows.some((row) => row.id === state.selectedId)) {
-      state.selectedId = "";
-      rememberCurrentSelection();
-    }
-    pruneSelectedIds();
-
-    renderTable();
-    renderSelectedItem();
-  } catch (error) {
-    if (requestId !== refreshRequestId) {
-      return;
-    }
-    state.rows = [];
-    state.emptyMessage = getCurrentView().unavailableMessage;
-    renderTable();
-    renderSelectedItem();
-    await handleReadError(error);
-  } finally {
-    if (requestId === refreshRequestId) {
-      setLoading(false);
-    }
-  }
 }
 
 async function getWorkbench() {
@@ -1021,162 +843,81 @@ async function openWorkbench(view) {
   }
 }
 
-async function refreshSiteOptions(activeTabId, requestId) {
-  let tabs;
+async function clearCurrentSiteData() {
+  if (state.busy || state.loading || !state.tab?.url || !siteController.canAccessSite) return;
+  const target = createOperationContext(state.tab, state.cookieStoreId);
+  let rowsByKind;
+  setBusy(true);
+  clearStatus();
   try {
-    tabs = await getWindowHttpTabs();
-  } catch {
-    tabs = [];
-  }
-  if (requestId !== refreshRequestId) {
-    return;
-  }
-  state.tabs = tabs;
-
-  const fragment = document.createDocumentFragment();
-  for (const tab of state.tabs) {
-    const option = document.createElement("option");
-    option.value = String(tab.id);
-    option.textContent = getSiteOptionLabel(tab);
-    option.title = tab.url || "";
-    option.selected = tab.id === activeTabId;
-    fragment.append(option);
-  }
-
-  elements.siteSelect.replaceChildren(fragment);
-  elements.siteSelect.disabled = state.busy || state.loading || state.tabs.length <= 1;
-}
-
-function getSiteOptionLabel(tab) {
-  const host = getDisplayHost(tab.url);
-  const title = tab.title ? ` - ${tab.title}` : "";
-  return `${host}${title}`;
-}
-
-async function switchToSelectedSite() {
-  if (state.busy || state.loading) {
-    return;
-  }
-  rememberEditorDraft();
-  const tabId = Number(elements.siteSelect.value);
-  if (!Number.isFinite(tabId)) {
-    return;
-  }
-
-  try {
-    await activateTab(tabId);
-    state.siteOrigin = null;
-    state.selectedId = "";
-    state.selectedIds.clear();
-    resetSelectedOnly();
-    await refreshData();
+    await assertOperationContext(target);
+    rowsByKind = await readAllSiteDataRows(toTargetTab(target), target.cookieStoreId);
+    await assertOperationContext(target);
   } catch (error) {
-    showStatus(error?.message || t("Failed to switch site."), "error");
-  }
-}
-
-async function openCurrentSidePanel() {
-  try {
-    await openSidePanel(state.tab?.id);
-    showStatus(t("Opened side panel."), "success");
-  } catch (error) {
-    showStatus(error?.message || t("Failed to open side panel."), "error");
-  }
-}
-
-async function handleReadError(error) {
-  const message = error?.message || getCurrentView().readErrorMessage;
-  const canRequestPermission = state.tab?.url && isSupportedPageUrl(state.tab.url);
-
-  if (canRequestPermission) {
-    const alreadyGranted = await safeHasSitePermission(state.tab.url);
-    state.sitePermissionGranted = alreadyGranted;
-    const consentGranted = await safeHasSiteAccessConsent(state.tab.url);
-    state.siteAccessConsentGranted = consentGranted;
-    if (!alreadyGranted || !consentGranted) {
-      showSiteAccessDialog(state.tab.url);
-    }
-  }
-
-  showStatus(message, "error");
-}
-
-async function safeHasSitePermission(url) {
-  try {
-    return await hasSitePermission(url);
-  } catch {
-    return false;
-  }
-}
-
-async function safeHasSiteAccessConsent(url) {
-  try {
-    return await hasSiteAccessConsent(url);
-  } catch {
-    return false;
-  }
-}
-
-function refreshSiteAccess() {
-  if (!state.tab?.url) return;
-  siteAccessRefreshPending = true;
-  if (state.busy || sitePermissionRequestPending || siteAccessStateChecks > 0) return;
-  siteAccessRefreshPending = false;
-  void refreshData({ preserveStatus: true });
-}
-
-async function refreshAfterAllSitesDisabled(changes) {
-  const origin = getSiteOrigin(state.tab?.url);
-  const generation = changes?.[ALL_SITES_ACCESS_GENERATION_KEY]?.newValue;
-  siteAccessStateChecks += 1;
-  try {
-    const current = await getAllSitesAccessIntent();
-    if (!current.enabled && (!generation || current.generation === generation) && origin === getSiteOrigin(state.tab?.url)) {
-      dismissCurrentSiteAccessPrompt({ preserveSettingsConfirmation: true });
-    }
-  } catch {
-    // The permission refresh still checks native permission and consent before reading data.
-  } finally {
-    siteAccessStateChecks -= 1;
-    refreshSiteAccess();
-  }
-}
-
-async function requestCurrentSitePermission({ allSites = false } = {}) {
-  const url = elements.siteAccessDialog.dataset.url;
-  if ((!allSites && (!url || !isSupportedPageUrl(url))) || state.loading || state.busy || sitePermissionRequestPending
-    || (allSites && !elements.allSitesAccessDialog.open)) {
+    showStatus(error?.message || t("Failed to clear site data."), "error");
+    setBusy(false);
     return;
   }
+  setBusy(false);
 
-  sitePermissionRequestPending = true;
-  updateSiteAccessRequestButtons();
-  elements.siteAccessDialogCancelButton.disabled = true;
-  elements.allSitesAccessDialogCancelButton.disabled = true;
-  const errorElement = allSites ? elements.allSitesAccessDialogError : elements.siteAccessDialogError;
-  errorElement.hidden = true;
-  const showError = (message) => {
-    errorElement.textContent = message;
-    errorElement.hidden = false;
+  const initialItems = operationItemsFromSiteDataRows(rowsByKind);
+  if (initialItems.length === 0) {
+    showStatus(t("No site data to clear."), "info");
+    return;
+  }
+  const counts = {
+    cookies: rowsByKind.cookies.length,
+    localStorage: rowsByKind.localStorage.length,
+    sessionStorage: rowsByKind.sessionStorage.length
   };
+  const detail = [counts.cookies === 1 ? t`${counts.cookies} cookie` : t`${counts.cookies} cookies`];
+  if (!target.cookieDomain) {
+    detail.push(
+      counts.localStorage === 1 ? t`${counts.localStorage} local storage item` : t`${counts.localStorage} local storage items`,
+      counts.sessionStorage === 1 ? t`${counts.sessionStorage} session storage item` : t`${counts.sessionStorage} session storage items`
+    );
+  }
+  const confirmed = await requestDeleteConfirmation({
+    title: target.cookieDomain ? t("Clear all cookies?") : t("Clear all site data?"),
+    message: target.cookieDomain
+      ? t("This will delete all cookies for the selected domain.")
+      : t("This will delete all Cookies, Local Storage, and Session Storage for the current page."),
+    detail: [getDisplayHost(target.url), ...detail].join(" · "),
+    confirmLabel: t("Clear all")
+  });
+  if (!confirmed) return;
+
+  setBusy(true);
+  suppressCookieWatcher(Math.max(1500, initialItems.length * 30));
   try {
-    const granted = await (allSites
-      ? requestConfirmedAllSitesPermission()
-      : requestConfirmedSitePermission(url));
-    if (!granted) {
-      showError(allSites ? t("All-sites access was not allowed.") : t("Site permission is required for this page."));
+    await assertOperationContext(target);
+    const currentRows = await readAllSiteDataRows(toTargetTab(target), target.cookieStoreId);
+    const items = operationItemsFromSiteDataRows(currentRows);
+    if (items.length === 0) {
+      showStatus(t("No site data to clear."), "info");
       return;
     }
-    closeSiteAccessDialogs("allow");
+    const job = await runOperation({
+      target, label: t("Clear all site data"), source: "clear-all-site-data", items
+    });
+    const result = operationToBatchResult(job);
+    await historyController.loadRecentChanges();
+    state.selectedId = "";
+    state.selectedIds.clear();
+    rememberCurrentSelection();
     await refreshData();
+    const resultCounts = getBatchOperationCounts(result);
+    if (state.autoRefreshPage && resultCounts.success > 0) await reloadOperationTarget(target);
+    showStatus(
+      resultCounts.failed === 0
+        ? t`Cleared ${resultCounts.success} site data items.`
+        : t`Cleared ${resultCounts.success} site data items; ${resultCounts.failed} failed.`,
+      resultCounts.failed === 0 ? "success" : "error"
+    );
   } catch (error) {
-    showError(error?.message || t("Site permission is required for this page."));
+    showStatus(error?.message || t("Failed to clear site data."), "error");
   } finally {
-    sitePermissionRequestPending = false;
-    elements.siteAccessDialogCancelButton.disabled = false;
-    elements.allSitesAccessDialogCancelButton.disabled = false;
-    updateSiteAccessRequestButtons();
-    if (siteAccessRefreshPending) refreshSiteAccess();
+    setBusy(false);
   }
 }
 
@@ -1220,7 +961,7 @@ async function importQuickEntries(input) {
 
   try {
     await assertOperationContext(target);
-    const currentRows = await readSiteDataRows({ id: target.tabId, url: target.url }, kind, target.cookieStoreId);
+    const currentRows = await readSiteDataRows(toTargetTab(target), kind, target.cookieStoreId);
     const previousRows = new Map(pairs.map((pair) => [pair.name, findLikelyImportedRow(pair.name, currentRows, target, kind)]));
     const job = await runOperation({
       target, label: pairs.length === 1 ? t`Import ${pairs.length} item` : t`Import ${pairs.length} items`, source: "quick-import",
@@ -1403,7 +1144,9 @@ function setActiveValueView(view) {
   elements.toolOutput.hidden = !showResult;
   elements.valueWorkspace.classList.toggle("is-result", showResult);
   updateCopyControl();
-  if (!showResult) {
+  if (showResult) {
+    refreshOverlayScrollbars(elements.toolOutputBody);
+  } else {
     updateValueWorkspaceHeight();
   }
   elements.valueViewLabel.textContent = showResult ? state.toolOutputTitle : t("Raw");
@@ -1428,6 +1171,7 @@ function updateValueWorkspaceHeight() {
   );
   elements.valueWorkspace.style.height = `${nextHeight}px`;
   elements.cookieEditor.scrollTop = editorScrollTop;
+  refreshOverlayScrollbars(elements.valueInput);
 }
 
 async function copyToolOutput() {
@@ -1459,6 +1203,34 @@ function isCookieView() {
   return state.dataView === "cookies";
 }
 
+function measureGlobalActionLabels() {
+  const segmenter = new Intl.Segmenter();
+  const range = document.createRange();
+  for (const button of [elements.importButton, elements.exportButton]) {
+    const label = button.querySelector(".data-action-label");
+    const text = label.firstElementChild.firstChild;
+    const { left, width } = label.firstElementChild.getBoundingClientRect();
+    const characters = Array.from(segmenter.segment(text.data));
+    range.setStart(text, 0);
+    const revealPoints = characters.map(({ index, segment }) => {
+      range.setEnd(text, index + segment.length);
+      return Math.min(1, (range.getBoundingClientRect().right - left) / width);
+    });
+    const hidePoints = [0, ...revealPoints.slice(0, -1)].reverse().map(point => 1 - point);
+
+    // The same width transition exposes the text and moves the neighboring buttons.
+    label.style.setProperty("--label-width", `${width}px`);
+    for (const [direction, points] of [["show", revealPoints], ["hide", hidePoints]]) {
+      const stops = points.map((point, index) => {
+        const start = 100 * (index + 0.7) / points.length;
+        const end = 100 * (index + 1) / points.length;
+        return `${point.toFixed(6)} ${start}% ${end}%`;
+      });
+      label.style.setProperty(`--label-${direction}-easing`, `linear(0, ${stops.join(", ")})`);
+    }
+  }
+}
+
 function renderViewChrome() {
   const view = getCurrentView();
   const cookieView = isCookieView();
@@ -1468,6 +1240,9 @@ function renderViewChrome() {
     ? state.selectedOnly ? t("Search selected cookies") : t("Search name, value, domain, path")
     : state.selectedOnly ? t("Search selected items") : t("Search key, value, origin");
   updateRefreshControlState();
+  const clearCookiesLabel = state.tab?.cookieDomain ? t("Clear all cookies for this domain") : "";
+  elements.clearSiteDataButton.setAttribute("aria-label", clearCookiesLabel || t("Clear all current page cookies and storage"));
+  elements.clearSiteDataButton.dataset.tooltip = clearCookiesLabel || t("Clear all cookies, Local Storage, and Session Storage for this page");
   elements.importButton.setAttribute("aria-label", t("Import"));
   elements.importButton.dataset.tooltip = t("Import");
   elements.detailsView.setAttribute("aria-label", t`${view.title} editor`);
@@ -1573,30 +1348,23 @@ async function resizeColumnWithKeyboard(event, index) {
 
 function renderHeader(tab) {
   elements.hostLabel.textContent = getDisplayHost(tab?.url);
-  const count = state.rows.length;
-  const counts = {
-    cookies: count === 1 ? t`${count} cookie` : t`${count} cookies`,
-    localStorage: count === 1 ? t`${count} local storage item` : t`${count} local storage items`,
-    sessionStorage: count === 1 ? t`${count} session storage item` : t`${count} session storage items`
-  };
-  elements.cookieCount.textContent = counts[state.dataView];
   renderSiteIcon(tab);
 }
 
 function renderSiteIcon(tab) {
-  const faviconUrl = typeof tab?.favIconUrl === "string" ? tab.favIconUrl.trim() : "";
-  if (elements.siteIcon.dataset.source === faviconUrl) {
+  const safeFaviconUrl = getTabFaviconUrl(tab);
+  if (elements.siteIcon.dataset.source === safeFaviconUrl) {
     return;
   }
 
-  elements.siteIcon.dataset.source = faviconUrl;
+  elements.siteIcon.dataset.source = safeFaviconUrl;
   elements.siteIcon.hidden = true;
-  if (!faviconUrl) {
+  if (!safeFaviconUrl) {
     elements.siteIcon.removeAttribute("src");
     return;
   }
 
-  elements.siteIcon.src = faviconUrl;
+  elements.siteIcon.src = safeFaviconUrl;
 }
 
 function renderTable() {
@@ -1618,7 +1386,7 @@ function renderTable() {
   });
   elements.emptyState.textContent = state.emptyMessage;
   const needsSiteAccess = Boolean(state.tab?.url && isSupportedPageUrl(state.tab.url))
-    && (!state.sitePermissionGranted || !state.siteAccessConsentGranted);
+    && !siteController.canAccessSite;
   elements.emptyState.hidden = state.loading || needsSiteAccess || visibleRows.length > 0;
   elements.siteAccessState.hidden = state.loading || !needsSiteAccess;
   renderHeader(state.tab);
@@ -1835,7 +1603,9 @@ function updateSelectionSummary(visibleRows = null) {
     ? visibleRows.filter((row) => state.selectedIds.has(row.id)).length
     : elements.cookieTableBody.querySelectorAll(".select-cell input:checked").length;
   const hiddenSelectedCount = Math.max(0, selectedCount - visibleSelectedCount);
-  elements.selectionCountLabel.textContent = t`${selectedCount} selected${hiddenSelectedCount ? t` · ${hiddenSelectedCount} hidden` : ""}`;
+  const selectedLabel = t`${selectedCount} selected${hiddenSelectedCount ? t` · ${hiddenSelectedCount} hidden` : ""}`;
+  const totalLabel = t`total ${state.rows.length}`;
+  elements.selectionCountLabel.textContent = `${selectedLabel} | ${totalLabel}`;
   elements.selectionCount.disabled = selectedCount === 0;
   elements.selectionCount.setAttribute("aria-pressed", String(state.selectedOnly));
   elements.selectionCount.title = state.selectedOnly ? t("Show all items") : t("Show selected items");
@@ -1887,7 +1657,7 @@ function discardEditorDraft(row, target, { keepEditor = false } = {}) {
 async function prepareRowForSave(row, target) {
   const kind = row.type === "session" ? "sessionStorage" : row.type === "local" ? "localStorage" : "cookies";
   const readCurrentRow = async () => {
-    const rows = await readSiteDataRows({ id: target.tabId, url: target.url }, kind, target.cookieStoreId);
+    const rows = await readSiteDataRows(toTargetTab(target), kind, target.cookieStoreId);
     const current = rows.find((item) => item.id === row.id);
     if (!current) {
       throw new Error(t("This item was removed from the page. Your draft was kept."));
@@ -2155,50 +1925,6 @@ function getHistoryItemKind() {
   }[state.dataView] || "cookie";
 }
 
-function startCookieWatcher() {
-  watchCookieChanges((changeInfo) => {
-    if (
-      !isCookieView() ||
-      !state.sitePermissionGranted ||
-      !state.siteAccessConsentGranted ||
-      state.busy ||
-      state.loading ||
-      Date.now() < state.ignoreCookieChangesUntil ||
-      !state.tab?.url ||
-      (state.cookieStoreId && changeInfo.cookie?.storeId !== state.cookieStoreId) ||
-      !isWatchedCookie(changeInfo.cookie)
-    ) {
-      return;
-    }
-
-    window.clearTimeout(cookieRefreshTimer);
-    cookieRefreshTimer = window.setTimeout(() => {
-      if (state.busy) {
-        return;
-      }
-      refreshData();
-    }, 150);
-  });
-}
-
-function suppressCookieWatcher(duration = 1500) {
-  state.ignoreCookieChangesUntil = Date.now() + duration;
-}
-
-function isWatchedCookie(cookie) {
-  if (!cookie || !state.tab?.url) {
-    return false;
-  }
-
-  try {
-    const host = new URL(state.tab.url).hostname;
-    const domain = String(cookie.domain || "").replace(/^\./, "");
-    return host === domain || host.endsWith(`.${domain}`);
-  } catch {
-    return false;
-  }
-}
-
 function getSelectedRow() {
   return state.rows.find((row) => row.id === state.selectedId) || null;
 }
@@ -2207,9 +1933,9 @@ function setLoading(isLoading) {
   state.loading = isLoading;
   elements.loadingState.hidden = !isLoading;
   elements.refreshButton.disabled = state.busy || isLoading;
-  elements.siteSelect.disabled = state.busy || isLoading || state.tabs.length <= 1;
+  siteController.renderSiteOptions();
   elements.requestPermissionButton.disabled = state.busy || isLoading;
-  updateSiteAccessRequestButtons();
+  siteController.updateSiteAccessRequestButtons();
   elements.dataViewButtons.forEach((button) => { button.disabled = state.busy || isLoading; });
   elements.valueInput.disabled = state.busy || isLoading;
   elements.expirationInput.disabled = state.busy || isLoading;
@@ -2222,19 +1948,21 @@ function setLoading(isLoading) {
 
 function updateActionAvailability() {
   const supportedPage = Boolean(state.tab?.url && isSupportedPageUrl(state.tab.url));
-  const canAccessSite = supportedPage && state.sitePermissionGranted && state.siteAccessConsentGranted;
-  elements.exportButton.disabled = state.busy || state.loading || !canAccessSite;
-  elements.importButton.disabled = state.busy || state.loading || !canAccessSite;
-  elements.profilesButton.disabled = state.busy || state.loading || !canAccessSite;
+  const canAccessSite = supportedPage && !state.tab.unavailable && siteController.canAccessSite;
+  const unavailable = Boolean(siteController.getStorageUnavailableMessage(state.tab));
+  elements.exportButton.disabled = state.busy || state.loading || !canAccessSite || unavailable;
+  elements.importButton.disabled = state.busy || state.loading || !canAccessSite || unavailable;
+  elements.profilesButton.disabled = state.busy || state.loading || !canAccessSite || unavailable;
+  elements.clearSiteDataButton.disabled = state.busy || state.loading || !canAccessSite;
 }
 
 function setBusy(isBusy) {
   state.busy = isBusy;
-  if (!isBusy && siteAccessRefreshPending) refreshSiteAccess();
+  if (!isBusy) siteController.flushAccessRefresh();
   elements.refreshButton.disabled = isBusy || state.loading;
-  elements.siteSelect.disabled = isBusy || state.loading || state.tabs.length <= 1;
+  siteController.renderSiteOptions();
   elements.requestPermissionButton.disabled = isBusy || state.loading;
-  updateSiteAccessRequestButtons();
+  siteController.updateSiteAccessRequestButtons();
   elements.valueInput.disabled = isBusy || state.loading;
   elements.expirationInput.disabled = isBusy || state.loading;
   renderHistory();
@@ -2255,6 +1983,7 @@ function setBusy(isBusy) {
     elements.exportButton.disabled = true;
     elements.importButton.disabled = true;
     elements.profilesButton.disabled = true;
+    elements.clearSiteDataButton.disabled = true;
     elements.batchEditButton.disabled = true;
     elements.batchDeleteButton.disabled = true;
     elements.editorFavoriteButton.disabled = true;
@@ -2270,50 +1999,4 @@ function setBusy(isBusy) {
   updateActionAvailability();
   updateSelectionControls();
   updateSelectionSummary();
-}
-
-function showSiteAccessDialog(url, { force = false } = {}) {
-  if (!isSupportedPageUrl(url)) return;
-  if (force) dismissedSiteAccessOrigin = "";
-  else if (siteAccessStateChecks > 0 || getSiteOrigin(url) === dismissedSiteAccessOrigin) return;
-  if (!elements.siteAccessDialog.open || getSiteOrigin(elements.siteAccessDialog.dataset.url) !== getSiteOrigin(url)) {
-    if (elements.allSitesAccessDialog.open) elements.allSitesAccessDialog.close("cancel");
-    elements.siteAccessDialogError.hidden = true;
-  }
-  elements.siteAccessDialog.dataset.url = url;
-  elements.siteAccessDialogDetail.textContent = getSiteOrigin(url);
-  if (!elements.siteAccessDialog.open) {
-    elements.siteAccessDialog.returnValue = "cancel";
-    elements.siteAccessDialog.showModal();
-  }
-}
-
-function showAllSitesAccessDialog({ source = "site" } = {}) {
-  if ((source !== "settings" && !elements.siteAccessDialog.open) || state.loading || state.busy || sitePermissionRequestPending) return;
-  if (source === "settings") dismissCurrentSiteAccessPrompt();
-  elements.allSitesAccessDialogError.hidden = true;
-  if (!elements.allSitesAccessDialog.open) {
-    elements.allSitesAccessDialog.dataset.source = source;
-    elements.allSitesAccessDialog.returnValue = "cancel";
-    elements.allSitesAccessDialog.showModal();
-  }
-}
-
-function dismissCurrentSiteAccessPrompt({ preserveSettingsConfirmation = false } = {}) {
-  dismissedSiteAccessOrigin = getSiteOrigin(state.tab?.url);
-  if (preserveSettingsConfirmation && elements.allSitesAccessDialog.open && elements.allSitesAccessDialog.dataset.source === "settings") {
-    if (elements.siteAccessDialog.open) elements.siteAccessDialog.close("cancel");
-  } else closeSiteAccessDialogs("cancel");
-}
-
-function closeSiteAccessDialogs(result) {
-  if (elements.allSitesAccessDialog.open) elements.allSitesAccessDialog.close(result);
-  if (elements.siteAccessDialog.open) elements.siteAccessDialog.close(result);
-}
-
-function updateSiteAccessRequestButtons() {
-  const disabled = state.busy || state.loading || sitePermissionRequestPending;
-  elements.siteAccessDialogAllowButton.disabled = disabled;
-  elements.siteAccessDialogAllSitesButton.disabled = disabled;
-  elements.allSitesAccessDialogConfirmButton.disabled = disabled;
 }

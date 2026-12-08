@@ -65,9 +65,9 @@ Der letzte Befehl dient zum Testen des Lesens und Änderns der Daten „Local St
 
 ## Veröffentlichung und Dokumentation
 
-Aktuelle Version: **0.3.9**. Erfordert **Chrome 114 oder neuer**.
+Aktuelle Version: **0.3.10**. Erfordert **Chrome 114 oder neuer**.
 
-- [Versionshinweise zu v0.3.9](../../docs/release-notes-v0.3.9.md)
+- [Versionshinweise zu v0.3.10](../../docs/release-notes-v0.3.10.md)
 - [Pflege der Lokalisierung](../../docs/localization.md)
 - [Format für versionierte Website-Datenpakete](../../docs/site-data-package-v1.md)
 - [Produktbeschreibungen und Werbebilder für den Chrome-Webshop](../../store-assets/)

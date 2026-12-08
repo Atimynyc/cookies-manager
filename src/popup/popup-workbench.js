@@ -127,17 +127,27 @@ export function createSiteDataWorkbench({
     elements.packageSelectAll.addEventListener("change", toggleAllPreviewItems);
     elements.packageConflictStrategy.addEventListener("change", updateApplyState);
     elements.applyPackageButton.addEventListener("click", applyPreview);
-    elements.importAnotherButton.addEventListener("click", resetImport);
+    elements.importAnotherButton.addEventListener("click", () => {
+      if (state.previewProfileId) {
+        void returnToSavedStates();
+      } else {
+        resetImport();
+      }
+    });
     elements.undoPackageButton.addEventListener("click", undoBatch);
   }
 
   function setView(view) {
     const normalized = ["import", "export", "profiles"].includes(view) ? view : "import";
+    const restoringSnapshot = Boolean(state.previewProfileId);
     elements.workbenchTitle.textContent = {
-      import: t("Import"),
+      import: restoringSnapshot ? t("Restore snapshot") : t("Import"),
       export: t("Export"),
-      profiles: t("Saved States")
+      profiles: t("Snapshots")
     }[normalized];
+    elements.applyPackageButton.textContent = restoringSnapshot ? t("Restore selected items") : t("Apply selected");
+    elements.undoPackageButton.textContent = restoringSnapshot ? t("Undo restore") : t("Undo batch");
+    elements.importAnotherButton.textContent = restoringSnapshot ? t("Back to snapshots") : t("Import another");
     for (const view of elements.views) {
       view.hidden = view.dataset.workbenchView !== normalized;
     }
@@ -437,10 +447,11 @@ export function createSiteDataWorkbench({
     if (!state.preview || state.selectedIds.size === 0) {
       return;
     }
+    const restoringSnapshot = Boolean(state.previewProfileId);
     setBusy(true);
     elements.packagePreview.hidden = true;
     elements.packageResult.hidden = false;
-    elements.packageResultTitle.textContent = t("Applying site data");
+    elements.packageResultTitle.textContent = restoringSnapshot ? t("Restoring snapshot") : t("Applying site data");
     elements.packageResultSummary.textContent = t("Preparing batch");
     elements.packageResultList.replaceChildren();
     elements.packageProgress.max = 1;
@@ -452,10 +463,10 @@ export function createSiteDataWorkbench({
         selectedIds: [...state.selectedIds],
         onProgress: updateProgress
       });
-      renderResult(outcome.result, t("Import complete"));
+      renderResult(outcome.result, restoringSnapshot ? t("Snapshot restore complete") : t("Import complete"));
       elements.undoPackageButton.hidden = !outcome.canUndo;
     } catch (error) {
-      elements.packageResultTitle.textContent = t("Import failed");
+      elements.packageResultTitle.textContent = restoringSnapshot ? t("Snapshot restore failed") : t("Import failed");
       elements.packageResultSummary.textContent = error?.message || t("The batch could not be applied.");
     } finally {
       setBusy(false);
@@ -509,21 +520,28 @@ export function createSiteDataWorkbench({
   }
 
   async function undoBatch() {
+    const restoringSnapshot = Boolean(state.previewProfileId);
     setBusy(true);
-    elements.packageResultTitle.textContent = t("Undoing import");
+    elements.packageResultTitle.textContent = restoringSnapshot ? t("Undoing restore") : t("Undoing import");
     try {
       const outcome = await onUndo({ onProgress: updateProgress });
-      renderResult(outcome.result, outcome.complete ? t("Import undone") : t("Undo incomplete"));
+      const title = restoringSnapshot ? t("Restore undone") : t("Import undone");
+      renderResult(outcome.result, outcome.complete ? title : t("Undo incomplete"));
       elements.undoPackageButton.hidden = outcome.complete;
     } catch (error) {
       elements.packageResultTitle.textContent = t("Undo failed");
-      elements.packageResultSummary.textContent = error?.message || t("The batch could not be undone.");
+      elements.packageResultSummary.textContent = error?.message
+        || (restoringSnapshot ? t("Could not undo the restore.") : t("The batch could not be undone."));
     } finally {
       setBusy(false);
     }
   }
 
   function showPackageSource() {
+    if (state.previewProfileId) {
+      state.previewProfileId = "";
+      setView("import");
+    }
     elements.packageImportSource.hidden = false;
     elements.packagePreview.hidden = true;
     elements.packageResult.hidden = true;

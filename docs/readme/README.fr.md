@@ -65,9 +65,9 @@ La dernière commande permet de tester la lecture et la modification des donnée
 
 ## Version et documentation
 
-Version actuelle : **0.3.9**. Nécessite **Chrome 114 ou une version plus récente**.
+Version actuelle : **0.3.10**. Nécessite **Chrome 114 ou une version plus récente**.
 
-- [Notes de mise à jour v0.3.9](../../docs/release-notes-v0.3.9.md)
+- [Notes de mise à jour v0.3.10](../../docs/release-notes-v0.3.10.md)
 - [Maintenance de la localisation](../../docs/localization.md)
 - [Format de pack de données de site avec gestion des versions](../../docs/site-data-package-v1.md)
 - [Descriptions des produits et images promotionnelles de la boutique en ligne Chrome](../../store-assets/)

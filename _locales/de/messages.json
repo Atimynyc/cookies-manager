@@ -834,14 +834,6 @@
     "message": "Der Vorgang konnte nicht abgeschlossen werden.",
     "description": "The operation could not be completed."
   },
-  "m_failed_to_load_saved_states_eba79a18": {
-    "message": "Das Laden der gespeicherten Zustände ist fehlgeschlagen.",
-    "description": "Failed to load saved states."
-  },
-  "m_failed_to_save_state_f7ddf0e7": {
-    "message": "Das Speichern des Zustands ist fehlgeschlagen.",
-    "description": "Failed to save state."
-  },
   "m_1_saved_70a9d181": {
     "message": "$slot_1$ gespeichert",
     "description": "$1 saved",
@@ -866,14 +858,6 @@
   "m_export_e86349d3": {
     "message": "Exportieren",
     "description": "Export"
-  },
-  "m_failed_to_update_saved_states_915ee649": {
-    "message": "Die gespeicherten Zustände konnten nicht aktualisiert werden.",
-    "description": "Failed to update saved states."
-  },
-  "m_failed_to_prepare_saved_state_4e725642": {
-    "message": "Die Vorbereitung des gespeicherten Zustands ist fehlgeschlagen.",
-    "description": "Failed to prepare saved state."
   },
   "m_select_at_least_one_item_before_exporting_c009f5e7": {
     "message": "Wählen Sie vor dem Exportieren mindestens ein Element aus.",
@@ -936,22 +920,6 @@
       }
     }
   },
-  "m_rename_saved_state_5dfd733d": {
-    "message": "Gespeicherten Zustand umbenennen",
-    "description": "Rename saved state"
-  },
-  "m_saved_state_name_3d927c88": {
-    "message": "Name des gespeicherten Zustands",
-    "description": "Saved state name"
-  },
-  "m_enter_a_saved_state_name_9fd29047": {
-    "message": "Geben Sie einen Namen für den gespeicherten Zustand ein.",
-    "description": "Enter a saved state name."
-  },
-  "m_delete_saved_state_84940685": {
-    "message": "Gespeicherten Zustand löschen?",
-    "description": "Delete saved state?"
-  },
   "m_1_will_be_permanently_deleted_a8c73725": {
     "message": "„$slot_1$“ wird endgültig gelöscht.",
     "description": "\"$1\" will be permanently deleted.",
@@ -1001,10 +969,6 @@
   "m_import_573e0af4": {
     "message": "Import",
     "description": "Import"
-  },
-  "m_saved_states_93462486": {
-    "message": "Gespeicherte Zustände",
-    "description": "Saved States"
   },
   "m_cookie_name_daf59b6e": {
     "message": "Cookie-Name",
@@ -2166,23 +2130,6 @@
       }
     }
   },
-  "m_a_saved_state_with_this_id_already_exists_reload_d5d699bd": {
-    "message": "Ein gespeicherter Zustand mit dieser ID existiert bereits. Lade die gespeicherten Zustände neu und versuche es erneut.",
-    "description": "A saved state with this ID already exists. Reload Saved States and try again."
-  },
-  "m_this_saved_state_no_longer_exists_reload_saved_s_2606c3f0": {
-    "message": "Dieser gespeicherte Zustand existiert nicht mehr. Lade die gespeicherten Zustände neu und wähle einen anderen Zustand aus.",
-    "description": "This saved state no longer exists. Reload Saved States and select another state."
-  },
-  "m_saved_states_is_limited_to_1_states_return_to_th_c6f09f4f": {
-    "message": "„Gespeicherte Zustände“ ist auf $slot_1$ Zustände begrenzt. Kehren Sie zur Liste „Gespeicherte Zustände“ zurück und löschen Sie nicht verwendete Zustände, bevor Sie einen weiteren Zustand speichern oder kopieren. Ihre bestehenden Zustände wurden nicht verändert.",
-    "description": "Saved States is limited to $1 states. Return to the Saved States list and delete unused states before saving or copying another state. Your existing states have not been changed.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
   "m_chrome_limit_1_2_3949d5f2": {
     "message": " (Chrome-Beschränkung: $slot_1$$slot_2$)",
     "description": " (Chrome limit: $1$2)",
@@ -2195,35 +2142,9 @@
       }
     }
   },
-  "m_extension_storage_is_full_1_return_to_the_saved__c0d6cf4b": {
-    "message": "Der Speicher der Erweiterung ist voll$slot_1$. Kehren Sie zur Liste der gespeicherten Zustände zurück und löschen Sie nicht verwendete Zustände oder speichern Sie weniger Website-Dateneinträge und versuchen Sie es dann erneut. Ihre bestehenden Zustände wurden nicht verändert.",
-    "description": "Extension storage is full$1. Return to the Saved States list and delete unused states, or save fewer site data entries, then try again. Your existing states have not been changed.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_profile_must_be_an_object_d72872c": {
-    "message": "Das Profil muss ein Objekt sein.",
-    "description": "Profile must be an object."
-  },
-  "m_profile_name_is_required_19a1effa": {
-    "message": "Der Profilname ist erforderlich.",
-    "description": "Profile name is required."
-  },
   "m_enter_a_value_for_1_91a86c1b": {
     "message": "Geben Sie einen Wert für $slot_1$ ein.",
     "description": "Enter a value for $1.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_missing_profile_variables_1_1592cd58": {
-    "message": "Fehlende Profilvariablen: $slot_1$.",
-    "description": "Missing profile variables: $1.",
     "placeholders": {
       "slot_1": {
         "content": "$1"
@@ -2274,14 +2195,6 @@
         "content": "$1"
       }
     }
-  },
-  "m_profile_variables_require_a_valid_name_and_captu_58575d16": {
-    "message": "Profilvariablen erfordern einen gültigen Namen und einen erfassten Wert.",
-    "description": "Profile variables require a valid name and captured value."
-  },
-  "m_profile_variable_names_must_be_valid_and_unique_dbee74c8": {
-    "message": "Namen von Profilvariablen müssen gültig und eindeutig sein.",
-    "description": "Profile variable names must be valid and unique."
   },
   "m_conditional_storage_values_must_be_strings_or_nu_f66e578c": {
     "message": "Bedingte Speicherwerte müssen Zeichenfolgen oder null sein.",
@@ -2690,25 +2603,9 @@
     "message": "Exportvorschau",
     "description": "Export preview"
   },
-  "m_saved_states_a5eae766": {
-    "message": "Gespeicherte Zustände",
-    "description": "Saved states"
-  },
-  "m_how_saved_states_work_7efa7c25": {
-    "message": "So funktionieren gespeicherte Zustände",
-    "description": "How saved states work"
-  },
   "m_0_saved_43d1ba2c": {
     "message": "0 gespeichert",
     "description": "0 saved"
-  },
-  "m_save_current_state_27cc8b68": {
-    "message": "Aktuellen Zustand speichern",
-    "description": "Save current state"
-  },
-  "m_no_saved_states_3f60a5e1": {
-    "message": "Keine gespeicherten Zustände",
-    "description": "No saved states"
   },
   "m_tags_76bda0c0": {
     "message": "Tags",
@@ -2734,14 +2631,6 @@
     "message": "Variablen",
     "description": "Variables"
   },
-  "m_save_state_fb44729d": {
-    "message": "Zustand speichern",
-    "description": "Save state"
-  },
-  "m_apply_saved_state_f8327dc5": {
-    "message": "Gespeicherten Zustand anwenden",
-    "description": "Apply saved state"
-  },
   "m_map_saved_origin_to_current_target_367fc6c1": {
     "message": "Ordnen Sie die gespeicherte Website-Quelle der aktuellen Ziel-Website zu",
     "description": "Map saved origin to current target"
@@ -2750,56 +2639,9 @@
     "message": "Änderungen in der Vorschau anzeigen",
     "description": "Preview changes"
   },
-  "m_a_saved_state_keeps_a_reusable_set_of_cookies_lo_7feb125b": {
-    "message": "Ein gespeicherter Zustand enthält einen wiederverwendbaren Satz aus Cookies, Local Storage und Session Storage für eine Website.",
-    "description": "A saved state keeps a reusable set of Cookies, Local Storage, and Session Storage for a site."
-  },
-  "m_save_the_current_state_166690d7": {
-    "message": "Aktuellen Zustand speichern",
-    "description": "Save the current state"
-  },
-  "m_open_the_site_state_you_want_to_reuse_then_selec_5ce0052": {
-    "message": "Öffnen Sie den Website-Zustand, den Sie wiederverwenden möchten, und wählen Sie dann $slot_1$ aus.",
-    "description": "Open the site state you want to reuse, then select $1.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
   "m_choose_the_capture_scope_the_current_data_view_s_529cd2f6": {
     "message": "Wählen Sie den Erfassungsbereich aus: die aktuelle Datenansicht, ausgewählte Elemente oder alle Website-Daten.",
     "description": "Choose the capture scope: the current data view, selected items, or all site data."
-  },
-  "m_add_optional_variables_then_save_saved_states_st_dd227e3": {
-    "message": "Fügen Sie optionale Variablen hinzu und speichern Sie anschließend. Gespeicherte Zustände verbleiben in diesem Browser, sofern Sie sie nicht exportieren.",
-    "description": "Add optional variables, then save. Saved states stay in this browser unless you export them."
-  },
-  "m_enter_one_captured_value_per_line_matching_value_22f4016": {
-    "message": "Geben Sie pro Zeile einen erfassten Wert ein. Übereinstimmende Werte in den gespeicherten Daten werden durch eine Variable ersetzt.",
-    "description": "Enter one captured value per line. Matching values in the saved data are replaced with a variable."
-  },
-  "m_prefills_1_when_applying_the_saved_state_e33e2ad4": {
-    "message": "Füllt $slot_1$ automatisch aus, wenn der gespeicherte Zustand angewendet wird.",
-    "description": "Prefills $1 when applying the saved state.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_asks_for_the_value_every_time_and_does_not_store_cb4d0df3": {
-    "message": "Fragt jedes Mal nach dem Wert und speichert $slot_1$ nicht im gespeicherten Zustand.",
-    "description": "Asks for the value every time and does not store $1 in the saved state.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_apply_a_saved_state_504c0672": {
-    "message": "Einen gespeicherten Zustand anwenden",
-    "description": "Apply a saved state"
   },
   "m_select_1_and_enter_any_requested_variables_c8ff81f6": {
     "message": "Wählen Sie $slot_1$ aus und geben Sie alle angeforderten Variablen ein.",
@@ -2813,10 +2655,6 @@
   "m_for_a_different_origin_explicitly_enable_origin__b4821030": {
     "message": "Aktivieren Sie für eine andere Quelle explizit die Quellenzuordnung.",
     "description": "For a different origin, explicitly enable origin mapping."
-  },
-  "m_preview_the_changes_and_conflict_handling_before_29ad5a": {
-    "message": "Zeigen Sie eine Vorschau der Änderungen und der Konfliktbehandlung an, bevor Sie diese anwenden.",
-    "description": "Preview the changes and conflict handling before applying them."
   },
   "m_the_storage_change_could_not_be_verified_after_w_7a7ef6a4": {
     "message": "Die Speicherkorrektur konnte nach dem Schreiben nicht überprüft werden.",
@@ -2845,6 +2683,10 @@
   "m_settings_4b058728": {
     "message": "Einstellungen",
     "description": "Settings"
+  },
+  "m_report_an_issue_51325705": {
+    "message": "Problem melden",
+    "description": "Report an issue"
   },
   "m_language_9a73db9b": {
     "message": "Sprache",
@@ -2937,5 +2779,317 @@
   "m_read_cookies_localstorage_and_sessionstorage_on__6823d6d4": {
     "message": "Cookies, localStorage und sessionStorage auf allen besuchten HTTP/HTTPS-Websites lesen. Deaktivieren, um bei neuen Websites nach Zugriff zu fragen.",
     "description": "Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit. Turn off to ask for access on new sites."
+  },
+  "m_clear_all_site_data_58163661": {
+    "message": "Alle Websitedaten löschen?",
+    "description": "Clear all site data?"
+  },
+  "m_this_will_delete_all_cookies_local_storage_and_s_d18a064a": {
+    "message": "Dadurch werden alle Cookies, Local Storage- und Session-Storage-Daten der aktuellen Seite gelöscht.",
+    "description": "This will delete all Cookies, Local Storage, and Session Storage for the current page."
+  },
+  "m_clear_all_797a9445": {
+    "message": "Alle löschen",
+    "description": "Clear all"
+  },
+  "m_no_site_data_to_clear_95a1c945": {
+    "message": "Keine Websitedaten zum Löschen.",
+    "description": "No site data to clear."
+  },
+  "m_failed_to_clear_site_data_2f1048cd": {
+    "message": "Websitedaten konnten nicht gelöscht werden.",
+    "description": "Failed to clear site data."
+  },
+  "m_clear_all_site_data_7400b084": {
+    "message": "Alle Websitedaten löschen",
+    "description": "Clear all site data"
+  },
+  "m_cleared_1_site_data_items_3b4ad513": {
+    "message": "$slot_1$ Websitedaten gelöscht.",
+    "description": "Cleared $1 site data items.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_cleared_1_site_data_items_2_failed_8ff973d7": {
+    "message": "$slot_1$ Websitedaten gelöscht, $slot_2$ fehlgeschlagen.",
+    "description": "Cleared $1 site data items; $2 failed.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      },
+      "slot_2": {
+        "content": "$2"
+      }
+    }
+  },
+  "m_clear_all_cookies_local_storage_and_session_stor_b87a6c20": {
+    "message": "Alle Cookies, Local Storage- und Session-Storage-Daten dieser Seite löschen",
+    "description": "Clear all cookies, Local Storage, and Session Storage for this page"
+  },
+  "m_clear_all_current_page_cookies_and_storage_318a6ce8": {
+    "message": "Alle Cookies und Speicherdaten der aktuellen Seite löschen",
+    "description": "Clear all current page cookies and storage"
+  },
+  "m_generate_snapshots_1f15751b": {
+    "message": "Snapshots erstellen",
+    "description": "Generate snapshots"
+  },
+  "m_snapshots_7eadfa7a": {
+    "message": "Snapshots",
+    "description": "Snapshots"
+  },
+  "m_back_to_snapshots_62d5bad6": {
+    "message": "Zurück zu den Snapshots",
+    "description": "Back to snapshots"
+  },
+  "m_how_snapshots_work_c7397669": {
+    "message": "So funktionieren Snapshots",
+    "description": "How snapshots work"
+  },
+  "m_generate_snapshot_788d132a": {
+    "message": "Snapshot erstellen",
+    "description": "Generate snapshot"
+  },
+  "m_no_snapshots_yet_47bb8b61": {
+    "message": "Noch keine Snapshots",
+    "description": "No snapshots yet"
+  },
+  "m_save_snapshot_f41942fc": {
+    "message": "Snapshot speichern",
+    "description": "Save snapshot"
+  },
+  "m_restore_snapshot_7c0db9a3": {
+    "message": "Snapshot wiederherstellen",
+    "description": "Restore snapshot"
+  },
+  "m_restore_ff87f71": {
+    "message": "Wiederherstellen",
+    "description": "Restore"
+  },
+  "m_rename_snapshot_344d9f9": {
+    "message": "Snapshot umbenennen",
+    "description": "Rename snapshot"
+  },
+  "m_snapshot_name_80d5bab4": {
+    "message": "Snapshot-Name",
+    "description": "Snapshot name"
+  },
+  "m_enter_a_snapshot_name_9ae7e219": {
+    "message": "Geben Sie einen Namen für den Snapshot ein.",
+    "description": "Enter a snapshot name."
+  },
+  "m_delete_snapshot_b15dc507": {
+    "message": "Snapshot löschen?",
+    "description": "Delete snapshot?"
+  },
+  "m_failed_to_load_snapshots_9e07677c": {
+    "message": "Snapshots konnten nicht geladen werden.",
+    "description": "Failed to load snapshots."
+  },
+  "m_failed_to_save_snapshot_e4b52014": {
+    "message": "Der Snapshot konnte nicht gespeichert werden.",
+    "description": "Failed to save snapshot."
+  },
+  "m_failed_to_update_snapshots_42038f63": {
+    "message": "Snapshots konnten nicht aktualisiert werden.",
+    "description": "Failed to update snapshots."
+  },
+  "m_failed_to_prepare_snapshot_20d7b3e4": {
+    "message": "Der Snapshot konnte nicht vorbereitet werden.",
+    "description": "Failed to prepare snapshot."
+  },
+  "m_a_snapshot_captures_site_data_so_you_can_restore_e7e1a196": {
+    "message": "Ein Snapshot erfasst Website-Daten wie Cookies, lokalen Speicher und Sitzungsspeicher, damit Sie sie später wiederherstellen können.",
+    "description": "A snapshot captures site data so you can restore it later, including Cookies, Local Storage, and Session Storage."
+  },
+  "m_open_the_site_you_want_to_capture_then_select_1_b3f1a173": {
+    "message": "Öffnen Sie die Website, deren Daten Sie erfassen möchten, und wählen Sie dann $slot_1$.",
+    "description": "Open the site you want to capture, then select $1.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_add_optional_variables_then_save_the_snapshot_sn_12aea698": {
+    "message": "Fügen Sie bei Bedarf Variablen hinzu und speichern Sie den Snapshot. Snapshots bleiben in diesem Browser, sofern Sie sie nicht exportieren.",
+    "description": "Add optional variables, then save the snapshot. Snapshots stay in this browser unless you export them."
+  },
+  "m_enter_one_captured_value_per_line_matching_value_bb3bf4bf": {
+    "message": "Geben Sie pro Zeile einen erfassten Wert ein. Übereinstimmende Werte im Snapshot werden durch eine Variable ersetzt.",
+    "description": "Enter one captured value per line. Matching values in the snapshot are replaced with a variable."
+  },
+  "m_prefills_1_when_restoring_the_snapshot_cd802551": {
+    "message": "Trägt beim Wiederherstellen des Snapshots $slot_1$ als Vorgabewert ein.",
+    "description": "Prefills $1 when restoring the snapshot.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_asks_for_the_value_each_time_and_omits_1_from_th_ad6e737": {
+    "message": "Fragt den Wert jedes Mal ab und speichert $slot_1$ nicht im Snapshot.",
+    "description": "Asks for the value each time and omits $1 from the snapshot.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_restore_a_snapshot_3a7d80fe": {
+    "message": "Snapshot wiederherstellen",
+    "description": "Restore a snapshot"
+  },
+  "m_preview_the_changes_and_conflict_handling_before_d5a7bb8a": {
+    "message": "Prüfen Sie vor der Wiederherstellung des Snapshots die Änderungen und die Behandlung von Konflikten in der Vorschau.",
+    "description": "Preview the changes and conflict handling before restoring the snapshot."
+  },
+  "m_a_snapshot_with_this_id_already_exists_reopen_sn_32cfa511": {
+    "message": "Ein Snapshot mit dieser ID existiert bereits. Öffnen Sie die Snapshot-Liste erneut und versuchen Sie es noch einmal.",
+    "description": "A snapshot with this ID already exists. Reopen Snapshots and try again."
+  },
+  "m_this_snapshot_no_longer_exists_reopen_snapshots__44603a47": {
+    "message": "Dieser Snapshot existiert nicht mehr. Öffnen Sie die Snapshot-Liste erneut und wählen Sie einen anderen Snapshot.",
+    "description": "This snapshot no longer exists. Reopen Snapshots and select another snapshot."
+  },
+  "m_you_can_save_up_to_1_snapshots_delete_unused_sna_3813ffee": {
+    "message": "Sie können bis zu $slot_1$ Snapshots speichern. Löschen Sie ungenutzte Snapshots, bevor Sie einen erstellen oder duplizieren.",
+    "description": "You can save up to $1 snapshots. Delete unused snapshots before creating or duplicating one.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_extension_storage_is_full_1_delete_unused_snapsh_9af08e70": {
+    "message": "Der Speicher der Erweiterung ist voll$slot_1$. Löschen Sie ungenutzte Snapshots oder erfassen Sie weniger Website-Daten und versuchen Sie es erneut.",
+    "description": "Extension storage is full$1. Delete unused snapshots or capture fewer site data entries and try again.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_snapshot_must_be_an_object_b0b50c5d": {
+    "message": "Der Snapshot muss ein Objekt sein.",
+    "description": "Snapshot must be an object."
+  },
+  "m_snapshot_name_is_required_7992c481": {
+    "message": "Ein Name für den Snapshot ist erforderlich.",
+    "description": "Snapshot name is required."
+  },
+  "m_missing_snapshot_variables_1_b01c09d5": {
+    "message": "Folgende Snapshot-Variablen fehlen: $slot_1$.",
+    "description": "Missing snapshot variables: $1.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_snapshot_variables_require_a_valid_name_and_capt_a5078507": {
+    "message": "Snapshot-Variablen erfordern einen gültigen Namen und einen erfassten Wert.",
+    "description": "Snapshot variables require a valid name and captured value."
+  },
+  "m_snapshot_variable_names_must_be_valid_and_unique_53fb2f65": {
+    "message": "Die Namen von Snapshot-Variablen müssen gültig und eindeutig sein.",
+    "description": "Snapshot variable names must be valid and unique."
+  },
+  "m_restore_selected_items_9647cd52": {
+    "message": "Ausgewählte Elemente wiederherstellen",
+    "description": "Restore selected items"
+  },
+  "m_restoring_snapshot_9c91b71a": {
+    "message": "Snapshot wird wiederhergestellt",
+    "description": "Restoring snapshot"
+  },
+  "m_snapshot_restore_complete_9724ea5a": {
+    "message": "Snapshot wiederhergestellt",
+    "description": "Snapshot restore complete"
+  },
+  "m_snapshot_restore_failed_aeac883c": {
+    "message": "Snapshot konnte nicht wiederhergestellt werden",
+    "description": "Snapshot restore failed"
+  },
+  "m_undo_restore_b2ea8ce9": {
+    "message": "Wiederherstellung rückgängig machen",
+    "description": "Undo restore"
+  },
+  "m_undoing_restore_74c7f75b": {
+    "message": "Wiederherstellung wird rückgängig gemacht",
+    "description": "Undoing restore"
+  },
+  "m_restore_undone_f3274c84": {
+    "message": "Wiederherstellung rückgängig gemacht",
+    "description": "Restore undone"
+  },
+  "m_could_not_undo_the_restore_f73275b8": {
+    "message": "Die Wiederherstellung konnte nicht rückgängig gemacht werden.",
+    "description": "Could not undo the restore."
+  },
+  "m_open_tabs_8f8a0cf3": {
+    "message": "Geöffnete Tabs",
+    "description": "Open tabs"
+  },
+  "m_other_domains_with_cookies_d3762d87": {
+    "message": "Weitere Domains mit Cookies",
+    "description": "Other domains with cookies"
+  },
+  "m_browse_site_data_613fbbfa": {
+    "message": "Website-Daten durchsuchen",
+    "description": "Browse site data"
+  },
+  "m_open_a_page_on_this_site_to_view_its_local_stora_2c69bef1": {
+    "message": "Öffnen Sie eine Seite dieser Website, um den lokalen Speicher oder den Sitzungsspeicher anzuzeigen.",
+    "description": "Open a page on this site to view its Local Storage or Session Storage."
+  },
+  "m_clear_all_cookies_for_this_domain_3eed97cd": {
+    "message": "Alle Cookies dieser Domain löschen",
+    "description": "Clear all cookies for this domain"
+  },
+  "m_clear_all_cookies_203e7bb": {
+    "message": "Alle Cookies löschen?",
+    "description": "Clear all cookies?"
+  },
+  "m_this_will_delete_all_cookies_for_the_selected_do_4c9297b9": {
+    "message": "Dadurch werden alle Cookies der ausgewählten Domain gelöscht.",
+    "description": "This will delete all cookies for the selected domain."
+  },
+  "m_search_domains_546ca224": {
+    "message": "Domains suchen",
+    "description": "Search domains"
+  },
+  "m_no_matching_domains_5aa846cc": {
+    "message": "Keine passenden Domains",
+    "description": "No matching domains"
+  },
+  "m_total_1_2f0009d8": {
+    "message": "$slot_1$ insgesamt",
+    "description": "total $1",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_this_tab_is_sleeping_open_it_in_chrome_to_read_i_ee603c09": {
+    "message": "Dieser Tab befindet sich im Ruhemodus. Öffnen Sie ihn in Chrome, um seine gespeicherten Daten zu lesen.",
+    "description": "This tab is sleeping. Open it in Chrome to read its storage."
+  },
+  "m_chrome_blocked_access_to_this_page_open_the_orig_7daa108e": {
+    "message": "Chrome hat den Zugriff auf diese Seite blockiert. Öffnen Sie die ursprüngliche Website und versuchen Sie es erneut.",
+    "description": "Chrome blocked access to this page. Open the original website and try again."
+  },
+  "m_wake_tab_and_read_storage_7f66f40": {
+    "message": "Tab aktivieren und Speicherdaten lesen",
+    "description": "Wake tab and read storage"
+  },
+  "m_this_tab_is_sleeping_use_refresh_to_wake_it_and__cd0b9513": {
+    "message": "Dieser Tab befindet sich im Ruhemodus. Klicken Sie auf „Aktualisieren“, um ihn zu aktivieren und seine Speicherdaten zu lesen.",
+    "description": "This tab is sleeping. Use Refresh to wake it and read its storage."
   }
 }

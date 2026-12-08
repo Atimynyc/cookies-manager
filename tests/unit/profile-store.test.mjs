@@ -105,8 +105,8 @@ test("saving the 51st state rejects before writing and preserves every previous 
 
   await assert.rejects(saveSiteProfiles([newProfile, ...profiles]), (error) => {
     assert.equal(error.code, "SAVED_STATE_LIMIT_REACHED");
-    assert.match(error.message, /50 states/);
-    assert.match(error.message, /Saved States list and delete unused states/);
+    assert.match(error.message, /50 snapshots/);
+    assert.match(error.message, /Delete unused snapshots/);
     return true;
   });
   assert.equal(storage.writes, 0);
@@ -170,7 +170,7 @@ test("quota preflight includes other local storage and preserves data when there
     assert.equal(error.code, "SAVED_STATE_QUOTA_EXCEEDED");
     assert.match(error.message, /Chrome limit:/);
     assert.match(error.message, /required:/);
-    assert.match(error.message, /delete unused states/);
+    assert.match(error.message, /Delete unused snapshots/);
     return true;
   });
   assert.deepEqual(storage.byteQueries, [null, SITE_PROFILES_KEY]);
@@ -197,7 +197,7 @@ test("Chrome quota rejection stays actionable when space changes after preflight
   await assert.rejects(saveSiteProfiles(renamed), (error) => {
     assert.equal(error.code, "SAVED_STATE_QUOTA_EXCEEDED");
     assert.match(error.message, /Extension storage is full/);
-    assert.match(error.message, /delete unused states/);
+    assert.match(error.message, /Delete unused snapshots/);
     assert.equal(error.cause.message, message);
     return true;
   });

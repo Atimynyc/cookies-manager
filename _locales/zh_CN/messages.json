@@ -834,14 +834,6 @@
     "message": "无法完成该操作。",
     "description": "The operation could not be completed."
   },
-  "m_failed_to_load_saved_states_eba79a18": {
-    "message": "加载保存的状态失败。",
-    "description": "Failed to load saved states."
-  },
-  "m_failed_to_save_state_f7ddf0e7": {
-    "message": "保存状态失败。",
-    "description": "Failed to save state."
-  },
   "m_1_saved_70a9d181": {
     "message": "已保存 $slot_1$",
     "description": "$1 saved",
@@ -866,14 +858,6 @@
   "m_export_e86349d3": {
     "message": "导出",
     "description": "Export"
-  },
-  "m_failed_to_update_saved_states_915ee649": {
-    "message": "更新保存的状态失败。",
-    "description": "Failed to update saved states."
-  },
-  "m_failed_to_prepare_saved_state_4e725642": {
-    "message": "准备保存状态失败。",
-    "description": "Failed to prepare saved state."
   },
   "m_select_at_least_one_item_before_exporting_c009f5e7": {
     "message": "导出前请至少选择一个项目。",
@@ -936,22 +920,6 @@
       }
     }
   },
-  "m_rename_saved_state_5dfd733d": {
-    "message": "重命名保存的状态",
-    "description": "Rename saved state"
-  },
-  "m_saved_state_name_3d927c88": {
-    "message": "保存的状态名称",
-    "description": "Saved state name"
-  },
-  "m_enter_a_saved_state_name_9fd29047": {
-    "message": "请输入保存的状态名称。",
-    "description": "Enter a saved state name."
-  },
-  "m_delete_saved_state_84940685": {
-    "message": "删除保存的状态？",
-    "description": "Delete saved state?"
-  },
   "m_1_will_be_permanently_deleted_a8c73725": {
     "message": "“$slot_1$”将被永久删除。",
     "description": "\"$1\" will be permanently deleted.",
@@ -1001,10 +969,6 @@
   "m_import_573e0af4": {
     "message": "导入",
     "description": "Import"
-  },
-  "m_saved_states_93462486": {
-    "message": "已保存的状态",
-    "description": "Saved States"
   },
   "m_cookie_name_daf59b6e": {
     "message": "Cookie 名称",
@@ -2166,23 +2130,6 @@
       }
     }
   },
-  "m_a_saved_state_with_this_id_already_exists_reload_d5d699bd": {
-    "message": "已存在具有此 ID 的保存状态。请重新加载“保存状态”并重试。",
-    "description": "A saved state with this ID already exists. Reload Saved States and try again."
-  },
-  "m_this_saved_state_no_longer_exists_reload_saved_s_2606c3f0": {
-    "message": "此保存状态已不存在。请重新加载“保存状态”并选择另一个状态。",
-    "description": "This saved state no longer exists. Reload Saved States and select another state."
-  },
-  "m_saved_states_is_limited_to_1_states_return_to_th_c6f09f4f": {
-    "message": "“已保存状态”最多支持 $slot_1$ 个状态。请返回“已保存状态”列表，在保存或复制另一个状态之前删除未使用的状态。您的现有状态未被更改。",
-    "description": "Saved States is limited to $1 states. Return to the Saved States list and delete unused states before saving or copying another state. Your existing states have not been changed.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
   "m_chrome_limit_1_2_3949d5f2": {
     "message": " （Chrome 限制：$slot_1$$slot_2$）",
     "description": " (Chrome limit: $1$2)",
@@ -2195,35 +2142,9 @@
       }
     }
   },
-  "m_extension_storage_is_full_1_return_to_the_saved__c0d6cf4b": {
-    "message": "扩展程序存储空间已满$slot_1$。请返回“已保存状态”列表并删除未使用的状态，或减少保存的网站数据条目，然后重试。您的现有状态未受影响。",
-    "description": "Extension storage is full$1. Return to the Saved States list and delete unused states, or save fewer site data entries, then try again. Your existing states have not been changed.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_profile_must_be_an_object_d72872c": {
-    "message": "配置文件必须是对象。",
-    "description": "Profile must be an object."
-  },
-  "m_profile_name_is_required_19a1effa": {
-    "message": "必须填写配置文件名称。",
-    "description": "Profile name is required."
-  },
   "m_enter_a_value_for_1_91a86c1b": {
     "message": "请为 $slot_1$ 输入一个值。",
     "description": "Enter a value for $1.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_missing_profile_variables_1_1592cd58": {
-    "message": "缺少配置文件变量：$slot_1$。",
-    "description": "Missing profile variables: $1.",
     "placeholders": {
       "slot_1": {
         "content": "$1"
@@ -2274,14 +2195,6 @@
         "content": "$1"
       }
     }
-  },
-  "m_profile_variables_require_a_valid_name_and_captu_58575d16": {
-    "message": "配置文件变量需要有效的名称和捕获值。",
-    "description": "Profile variables require a valid name and captured value."
-  },
-  "m_profile_variable_names_must_be_valid_and_unique_dbee74c8": {
-    "message": "配置文件变量名称必须有效且唯一。",
-    "description": "Profile variable names must be valid and unique."
   },
   "m_conditional_storage_values_must_be_strings_or_nu_f66e578c": {
     "message": "条件存储值必须为字符串或 null。",
@@ -2690,25 +2603,9 @@
     "message": "导出预览",
     "description": "Export preview"
   },
-  "m_saved_states_a5eae766": {
-    "message": "已保存的状态",
-    "description": "Saved states"
-  },
-  "m_how_saved_states_work_7efa7c25": {
-    "message": "已保存状态的工作原理",
-    "description": "How saved states work"
-  },
   "m_0_saved_43d1ba2c": {
     "message": "已保存 0 个",
     "description": "0 saved"
-  },
-  "m_save_current_state_27cc8b68": {
-    "message": "保存当前状态",
-    "description": "Save current state"
-  },
-  "m_no_saved_states_3f60a5e1": {
-    "message": "没有已保存的状态",
-    "description": "No saved states"
   },
   "m_tags_76bda0c0": {
     "message": "标签",
@@ -2734,14 +2631,6 @@
     "message": "变量",
     "description": "Variables"
   },
-  "m_save_state_fb44729d": {
-    "message": "保存状态",
-    "description": "Save state"
-  },
-  "m_apply_saved_state_f8327dc5": {
-    "message": "应用保存的状态",
-    "description": "Apply saved state"
-  },
   "m_map_saved_origin_to_current_target_367fc6c1": {
     "message": "将保存的网站源映射到当前目标网站",
     "description": "Map saved origin to current target"
@@ -2750,56 +2639,9 @@
     "message": "预览更改",
     "description": "Preview changes"
   },
-  "m_a_saved_state_keeps_a_reusable_set_of_cookies_lo_7feb125b": {
-    "message": "保存的状态会为某个站点保留一组可重用的 Cookies、Local Storage 和 Session Storage。",
-    "description": "A saved state keeps a reusable set of Cookies, Local Storage, and Session Storage for a site."
-  },
-  "m_save_the_current_state_166690d7": {
-    "message": "保存当前状态",
-    "description": "Save the current state"
-  },
-  "m_open_the_site_state_you_want_to_reuse_then_selec_5ce0052": {
-    "message": "打开您要重用的站点状态，然后选择 $slot_1$。",
-    "description": "Open the site state you want to reuse, then select $1.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
   "m_choose_the_capture_scope_the_current_data_view_s_529cd2f6": {
     "message": "选择捕获范围：当前数据视图、所选项目或所有站点数据。",
     "description": "Choose the capture scope: the current data view, selected items, or all site data."
-  },
-  "m_add_optional_variables_then_save_saved_states_st_dd227e3": {
-    "message": "添加可选变量，然后保存。已保存的状态将保留在此浏览器中，除非您将其导出。",
-    "description": "Add optional variables, then save. Saved states stay in this browser unless you export them."
-  },
-  "m_enter_one_captured_value_per_line_matching_value_22f4016": {
-    "message": "每行输入一个捕获的值。保存的数据中匹配的值将被变量替换。",
-    "description": "Enter one captured value per line. Matching values in the saved data are replaced with a variable."
-  },
-  "m_prefills_1_when_applying_the_saved_state_e33e2ad4": {
-    "message": "应用保存的状态时，将预填 $slot_1$。",
-    "description": "Prefills $1 when applying the saved state.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_asks_for_the_value_every_time_and_does_not_store_cb4d0df3": {
-    "message": "每次都会提示输入该值，且不会将 $slot_1$ 存储在保存的状态中。",
-    "description": "Asks for the value every time and does not store $1 in the saved state.",
-    "placeholders": {
-      "slot_1": {
-        "content": "$1"
-      }
-    }
-  },
-  "m_apply_a_saved_state_504c0672": {
-    "message": "应用已保存的状态",
-    "description": "Apply a saved state"
   },
   "m_select_1_and_enter_any_requested_variables_c8ff81f6": {
     "message": "选择 $slot_1$ 并输入所需的变量。",
@@ -2813,10 +2655,6 @@
   "m_for_a_different_origin_explicitly_enable_origin__b4821030": {
     "message": "若源不同，请显式启用源映射。",
     "description": "For a different origin, explicitly enable origin mapping."
-  },
-  "m_preview_the_changes_and_conflict_handling_before_29ad5a": {
-    "message": "在应用更改前，请预览更改内容及冲突处理方案。",
-    "description": "Preview the changes and conflict handling before applying them."
   },
   "m_the_storage_change_could_not_be_verified_after_w_7a7ef6a4": {
     "message": "写入后无法验证存储值。",
@@ -2845,6 +2683,10 @@
   "m_settings_4b058728": {
     "message": "设置",
     "description": "Settings"
+  },
+  "m_report_an_issue_51325705": {
+    "message": "反馈问题",
+    "description": "Report an issue"
   },
   "m_language_9a73db9b": {
     "message": "语言",
@@ -2937,5 +2779,317 @@
   "m_read_cookies_localstorage_and_sessionstorage_on__6823d6d4": {
     "message": "读取你访问的所有 HTTP/HTTPS 网站的 Cookie、localStorage 和 sessionStorage 数据。 关闭后，在访问新网站时请求授权。",
     "description": "Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit. Turn off to ask for access on new sites."
+  },
+  "m_clear_all_site_data_58163661": {
+    "message": "清除全部站点数据？",
+    "description": "Clear all site data?"
+  },
+  "m_this_will_delete_all_cookies_local_storage_and_s_d18a064a": {
+    "message": "这将删除当前页面的全部 Cookie、Local Storage 和 Session Storage。",
+    "description": "This will delete all Cookies, Local Storage, and Session Storage for the current page."
+  },
+  "m_clear_all_797a9445": {
+    "message": "全部清除",
+    "description": "Clear all"
+  },
+  "m_no_site_data_to_clear_95a1c945": {
+    "message": "没有可清除的站点数据。",
+    "description": "No site data to clear."
+  },
+  "m_failed_to_clear_site_data_2f1048cd": {
+    "message": "清除站点数据失败。",
+    "description": "Failed to clear site data."
+  },
+  "m_clear_all_site_data_7400b084": {
+    "message": "清除全部站点数据",
+    "description": "Clear all site data"
+  },
+  "m_cleared_1_site_data_items_3b4ad513": {
+    "message": "已清除 $slot_1$ 项站点数据。",
+    "description": "Cleared $1 site data items.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_cleared_1_site_data_items_2_failed_8ff973d7": {
+    "message": "已清除 $slot_1$ 项站点数据，$slot_2$ 项失败。",
+    "description": "Cleared $1 site data items; $2 failed.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      },
+      "slot_2": {
+        "content": "$2"
+      }
+    }
+  },
+  "m_clear_all_cookies_local_storage_and_session_stor_b87a6c20": {
+    "message": "清除当前页面的全部 Cookie、Local Storage 和 Session Storage",
+    "description": "Clear all cookies, Local Storage, and Session Storage for this page"
+  },
+  "m_clear_all_current_page_cookies_and_storage_318a6ce8": {
+    "message": "清除当前页面的全部 Cookie 和存储",
+    "description": "Clear all current page cookies and storage"
+  },
+  "m_generate_snapshots_1f15751b": {
+    "message": "生成快照",
+    "description": "Generate snapshots"
+  },
+  "m_snapshots_7eadfa7a": {
+    "message": "快照",
+    "description": "Snapshots"
+  },
+  "m_back_to_snapshots_62d5bad6": {
+    "message": "返回快照列表",
+    "description": "Back to snapshots"
+  },
+  "m_how_snapshots_work_c7397669": {
+    "message": "了解快照",
+    "description": "How snapshots work"
+  },
+  "m_generate_snapshot_788d132a": {
+    "message": "生成快照",
+    "description": "Generate snapshot"
+  },
+  "m_no_snapshots_yet_47bb8b61": {
+    "message": "暂无快照",
+    "description": "No snapshots yet"
+  },
+  "m_save_snapshot_f41942fc": {
+    "message": "保存快照",
+    "description": "Save snapshot"
+  },
+  "m_restore_snapshot_7c0db9a3": {
+    "message": "恢复快照",
+    "description": "Restore snapshot"
+  },
+  "m_restore_ff87f71": {
+    "message": "恢复",
+    "description": "Restore"
+  },
+  "m_rename_snapshot_344d9f9": {
+    "message": "重命名快照",
+    "description": "Rename snapshot"
+  },
+  "m_snapshot_name_80d5bab4": {
+    "message": "快照名称",
+    "description": "Snapshot name"
+  },
+  "m_enter_a_snapshot_name_9ae7e219": {
+    "message": "请输入快照名称。",
+    "description": "Enter a snapshot name."
+  },
+  "m_delete_snapshot_b15dc507": {
+    "message": "删除快照？",
+    "description": "Delete snapshot?"
+  },
+  "m_failed_to_load_snapshots_9e07677c": {
+    "message": "无法加载快照。",
+    "description": "Failed to load snapshots."
+  },
+  "m_failed_to_save_snapshot_e4b52014": {
+    "message": "无法保存快照。",
+    "description": "Failed to save snapshot."
+  },
+  "m_failed_to_update_snapshots_42038f63": {
+    "message": "无法更新快照。",
+    "description": "Failed to update snapshots."
+  },
+  "m_failed_to_prepare_snapshot_20d7b3e4": {
+    "message": "无法准备快照。",
+    "description": "Failed to prepare snapshot."
+  },
+  "m_a_snapshot_captures_site_data_so_you_can_restore_e7e1a196": {
+    "message": "快照可记录站点的 Cookie、本地存储和会话存储，供以后恢复。",
+    "description": "A snapshot captures site data so you can restore it later, including Cookies, Local Storage, and Session Storage."
+  },
+  "m_open_the_site_you_want_to_capture_then_select_1_b3f1a173": {
+    "message": "打开要生成快照的站点，然后选择 $slot_1$。",
+    "description": "Open the site you want to capture, then select $1.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_add_optional_variables_then_save_the_snapshot_sn_12aea698": {
+    "message": "按需添加变量，然后保存快照。导出前，快照保存在当前浏览器中。",
+    "description": "Add optional variables, then save the snapshot. Snapshots stay in this browser unless you export them."
+  },
+  "m_enter_one_captured_value_per_line_matching_value_bb3bf4bf": {
+    "message": "每行填写一个要捕获的值。快照中匹配的值会被变量替换。",
+    "description": "Enter one captured value per line. Matching values in the snapshot are replaced with a variable."
+  },
+  "m_prefills_1_when_restoring_the_snapshot_cd802551": {
+    "message": "恢复快照时预填 $slot_1$。",
+    "description": "Prefills $1 when restoring the snapshot.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_asks_for_the_value_each_time_and_omits_1_from_th_ad6e737": {
+    "message": "每次恢复时都要求输入该值，快照中不会保存 $slot_1$。",
+    "description": "Asks for the value each time and omits $1 from the snapshot.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_restore_a_snapshot_3a7d80fe": {
+    "message": "恢复快照",
+    "description": "Restore a snapshot"
+  },
+  "m_preview_the_changes_and_conflict_handling_before_d5a7bb8a": {
+    "message": "恢复快照前，先预览数据变更和冲突处理方式。",
+    "description": "Preview the changes and conflict handling before restoring the snapshot."
+  },
+  "m_a_snapshot_with_this_id_already_exists_reopen_sn_32cfa511": {
+    "message": "此快照 ID 已存在。请重新打开快照列表后再试。",
+    "description": "A snapshot with this ID already exists. Reopen Snapshots and try again."
+  },
+  "m_this_snapshot_no_longer_exists_reopen_snapshots__44603a47": {
+    "message": "此快照已不存在。请重新打开快照列表并选择其他快照。",
+    "description": "This snapshot no longer exists. Reopen Snapshots and select another snapshot."
+  },
+  "m_you_can_save_up_to_1_snapshots_delete_unused_sna_3813ffee": {
+    "message": "最多可保存 $slot_1$ 个快照。创建或复制前，请先删除不再使用的快照。",
+    "description": "You can save up to $1 snapshots. Delete unused snapshots before creating or duplicating one.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_extension_storage_is_full_1_delete_unused_snapsh_9af08e70": {
+    "message": "扩展存储空间已满$slot_1$。请删除不再使用的快照，或减少要捕获的站点数据项后重试。",
+    "description": "Extension storage is full$1. Delete unused snapshots or capture fewer site data entries and try again.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_snapshot_must_be_an_object_b0b50c5d": {
+    "message": "快照必须是对象。",
+    "description": "Snapshot must be an object."
+  },
+  "m_snapshot_name_is_required_7992c481": {
+    "message": "快照名称不能为空。",
+    "description": "Snapshot name is required."
+  },
+  "m_missing_snapshot_variables_1_b01c09d5": {
+    "message": "缺少快照变量：$slot_1$。",
+    "description": "Missing snapshot variables: $1.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_snapshot_variables_require_a_valid_name_and_capt_a5078507": {
+    "message": "快照变量需要有效的名称和捕获值。",
+    "description": "Snapshot variables require a valid name and captured value."
+  },
+  "m_snapshot_variable_names_must_be_valid_and_unique_53fb2f65": {
+    "message": "快照变量名必须有效且唯一。",
+    "description": "Snapshot variable names must be valid and unique."
+  },
+  "m_restore_selected_items_9647cd52": {
+    "message": "恢复选中项",
+    "description": "Restore selected items"
+  },
+  "m_restoring_snapshot_9c91b71a": {
+    "message": "正在恢复快照",
+    "description": "Restoring snapshot"
+  },
+  "m_snapshot_restore_complete_9724ea5a": {
+    "message": "快照恢复完成",
+    "description": "Snapshot restore complete"
+  },
+  "m_snapshot_restore_failed_aeac883c": {
+    "message": "快照恢复失败",
+    "description": "Snapshot restore failed"
+  },
+  "m_undo_restore_b2ea8ce9": {
+    "message": "撤销恢复",
+    "description": "Undo restore"
+  },
+  "m_undoing_restore_74c7f75b": {
+    "message": "正在撤销恢复",
+    "description": "Undoing restore"
+  },
+  "m_restore_undone_f3274c84": {
+    "message": "已撤销恢复",
+    "description": "Restore undone"
+  },
+  "m_could_not_undo_the_restore_f73275b8": {
+    "message": "无法撤销恢复。",
+    "description": "Could not undo the restore."
+  },
+  "m_open_tabs_8f8a0cf3": {
+    "message": "已打开的标签页",
+    "description": "Open tabs"
+  },
+  "m_other_domains_with_cookies_d3762d87": {
+    "message": "其他含 Cookie 的域名",
+    "description": "Other domains with cookies"
+  },
+  "m_browse_site_data_613fbbfa": {
+    "message": "浏览站点数据",
+    "description": "Browse site data"
+  },
+  "m_open_a_page_on_this_site_to_view_its_local_stora_2c69bef1": {
+    "message": "打开此站点的一个页面，即可查看其本地存储或会话存储。",
+    "description": "Open a page on this site to view its Local Storage or Session Storage."
+  },
+  "m_clear_all_cookies_for_this_domain_3eed97cd": {
+    "message": "清空此域名的所有 Cookie",
+    "description": "Clear all cookies for this domain"
+  },
+  "m_clear_all_cookies_203e7bb": {
+    "message": "清空所有 Cookie？",
+    "description": "Clear all cookies?"
+  },
+  "m_this_will_delete_all_cookies_for_the_selected_do_4c9297b9": {
+    "message": "这将删除所选域名的所有 Cookie。",
+    "description": "This will delete all cookies for the selected domain."
+  },
+  "m_search_domains_546ca224": {
+    "message": "搜索域名",
+    "description": "Search domains"
+  },
+  "m_no_matching_domains_5aa846cc": {
+    "message": "没有匹配的域名",
+    "description": "No matching domains"
+  },
+  "m_total_1_2f0009d8": {
+    "message": "共 $slot_1$ 项",
+    "description": "total $1",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_this_tab_is_sleeping_open_it_in_chrome_to_read_i_ee603c09": {
+    "message": "此标签页已休眠。在 Chrome 中打开该标签页，即可读取其存储数据。",
+    "description": "This tab is sleeping. Open it in Chrome to read its storage."
+  },
+  "m_chrome_blocked_access_to_this_page_open_the_orig_7daa108e": {
+    "message": "Chrome 阻止了对此页面的访问。请打开原网站后重试。",
+    "description": "Chrome blocked access to this page. Open the original website and try again."
+  },
+  "m_wake_tab_and_read_storage_7f66f40": {
+    "message": "唤醒标签页并读取存储数据",
+    "description": "Wake tab and read storage"
+  },
+  "m_this_tab_is_sleeping_use_refresh_to_wake_it_and__cd0b9513": {
+    "message": "此标签页已休眠。点击刷新即可唤醒标签页并读取其存储数据。",
+    "description": "This tab is sleeping. Use Refresh to wake it and read its storage."
   }
 }

@@ -1,4 +1,5 @@
 import { getLanguagePreference, onLanguageChanged, setUiLanguage, t } from "../shared/i18n.js";
+import { FEEDBACK_FORM_URL } from "../shared/feedback.js";
 import { saveUiPreference, UI_LANGUAGES } from "../shared/ui-preferences.js";
 import { ALL_SITES_ACCESS_KEY, getPreferences, isAllSitesAccessStorageChange } from "../shared/settings-store.js";
 import { hasAllSitesPermission } from "../shared/cookie-api.js";
@@ -8,6 +9,7 @@ export function createSettingsController({ onOpen, onRequestAllSitesAccess = () 
   const control = document.querySelector("#settingsControl");
   const button = document.querySelector("#settingsButton");
   const menu = document.querySelector("#settingsMenu");
+  const reportIssue = document.querySelector("#reportIssueLink");
   const language = document.querySelector("#languageSelect");
   const theme = document.querySelector("#themeToggle");
   const allSitesAccess = document.querySelector("#allSitesAccessToggle");
@@ -19,6 +21,7 @@ export function createSettingsController({ onOpen, onRequestAllSitesAccess = () 
   let allSitesAccessEnabled = false;
   let accessSyncRequest = 0;
 
+  reportIssue.href = FEEDBACK_FORM_URL;
   for (const option of UI_LANGUAGES) language.add(new Option(option.label, option.value));
   const sync = () => {
     language.value = getLanguagePreference();
@@ -64,7 +67,7 @@ export function createSettingsController({ onOpen, onRequestAllSitesAccess = () 
   });
   menu.addEventListener("keydown", event => {
     if (event.key === "Tab") {
-      const first = language;
+      const first = reportIssue;
       const last = allSitesAccess;
       if ((event.shiftKey && document.activeElement === first) || (!event.shiftKey && document.activeElement === last)) {
         setOpen(false);

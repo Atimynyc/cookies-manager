@@ -12,7 +12,13 @@ export function normalizeOperationTarget(value) {
   if (!value || typeof value.incognito !== "boolean" || typeof value.cookieStoreId !== "string") {
     throw new Error(t("The operation requires a complete verified target."));
   }
-  const target = createOperationContext({ id: value.tabId, url: value.url, incognito: value.incognito }, value.cookieStoreId);
+  const target = createOperationContext({
+    id: value.tabId,
+    url: value.url,
+    incognito: value.incognito,
+    cookieDomain: value.cookieDomain,
+    anchorTabId: value.anchorTabId
+  }, value.cookieStoreId);
   if (target.origin !== value.origin) {
     throw new Error(t("The operation target origin is invalid."));
   }
@@ -20,7 +26,7 @@ export function normalizeOperationTarget(value) {
 }
 
 export function normalizeOperationItem(value, target, index = 0) {
-  if (!value || !OPERATION_KINDS.has(value.kind)) {
+  if (!value || !OPERATION_KINDS.has(value.kind) || (target.cookieDomain && value.kind !== "cookies")) {
     throw new Error(t("The operation item type is not supported."));
   }
   if (value.before === undefined || value.after === undefined || (!value.before && !value.after)) {
@@ -55,9 +61,14 @@ export function validateUndoTarget(original, next, items) {
   if (target.origin !== original.origin || target.cookieStoreId !== original.cookieStoreId || target.incognito !== original.incognito) {
     throw new Error(t("Undo requires the original site, cookie store, and browsing mode."));
   }
+  if (target.cookieDomain && items.some((item) => item.kind !== "cookies")) {
+    throw new Error(t("The operation item type is not supported."));
+  }
   if (target.tabId !== original.tabId && items.some((item) => item.kind === "sessionStorage")) {
     throw new Error(t("Session Storage undo requires the original tab."));
   }
+  // Chrome can reuse an incognito store ID after the original private session closes.
+  if (original.cookieDomain && original.incognito) return normalizeOperationTarget(original);
   return target;
 }
 
@@ -158,6 +169,9 @@ function canAcceptCookieExpiration(requested, actual) {
 }
 
 function assertItemScope(item, target) {
+  if (target.cookieDomain && item.kind !== "cookies") {
+    throw new Error(t("The operation item type is not supported."));
+  }
   for (const cookie of [item.before, item.after].filter(Boolean)) {
     if (item.kind !== "cookies") {
       if (cookie.origin !== target.origin) throw new Error(t("The storage item belongs to a different origin."));
@@ -168,7 +182,9 @@ function assertItemScope(item, target) {
     }
     const host = parseHttpUrl(target.url).hostname;
     const domain = cookie.domain.replace(/^\./, "");
-    if (!domain || (host !== domain && (cookie.hostOnly || !host.endsWith(`.${domain}`)))) {
+    const validDomain = domain && (host === domain
+      || (!target.cookieDomain && !cookie.hostOnly && host.endsWith(`.${domain}`)));
+    if (!validDomain) {
       throw new Error(t("The cookie domain is outside the target site."));
     }
     if (!cookie.path.startsWith("/") || (cookie.secure && !target.url.startsWith("https:"))) {

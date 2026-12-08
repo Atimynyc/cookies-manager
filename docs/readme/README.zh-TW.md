@@ -65,9 +65,9 @@ npm run test:acceptance -- --storage-only
 
 ## 發行與文件
 
-當前版本：**0.3.9**。需搭配 **Chrome 114 或更新版本**。
+當前版本：**0.3.10**。需搭配 **Chrome 114 或更新版本**。
 
-- [v0.3.9 發行說明](../../docs/release-notes-v0.3.9.md)
+- [v0.3.10 發行說明](../../docs/release-notes-v0.3.10.md)
 - [在地化維護](../../docs/localization.md)
 - [版本化網站資料封裝格式](../../docs/site-data-package-v1.md)
 - [Chrome 網路商店的商品說明與宣傳圖片](../../store-assets/)

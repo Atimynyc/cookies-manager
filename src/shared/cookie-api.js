@@ -16,14 +16,6 @@ export async function getActiveTab() {
   return tabs[0] || null;
 }
 
-export async function getWindowHttpTabs() {
-  const tabs = await callChrome("tabs.query", {
-    currentWindow: true
-  });
-
-  return tabs.filter((tab) => isSupportedPageUrl(tab.url));
-}
-
 export async function getCookieStoreIdForTab(tabId) {
   if (!Number.isInteger(tabId)) {
     return "";
@@ -32,20 +24,6 @@ export async function getCookieStoreIdForTab(tabId) {
   const stores = await callChrome("cookies.getAllCookieStores");
   const store = stores.find((item) => Array.isArray(item.tabIds) && item.tabIds.includes(tabId));
   return store?.id || "";
-}
-
-export async function activateTab(tabId) {
-  if (!tabId) {
-    return null;
-  }
-
-  const tab = await callChrome("tabs.update", tabId, {
-    active: true
-  });
-  await callChrome("windows.update", tab.windowId, {
-    focused: true
-  });
-  return tab;
 }
 
 export async function getCookiesForUrl(url, storeId = "") {
@@ -59,6 +37,16 @@ export async function getCookiesForUrl(url, storeId = "") {
   }
 
   return callChrome("cookies.getAll", details);
+}
+
+export async function getCookiesIncludingPartitions(details) {
+  try {
+    return await callChrome("cookies.getAll", { ...details, partitionKey: {} });
+  } catch (error) {
+    // Chrome versions before partition-key support reject this argument.
+    if (!/partitionKey/i.test(error.message)) throw error;
+    return callChrome("cookies.getAll", details);
+  }
 }
 
 export async function setCookieValue(url, cookie, value, overrides = {}) {

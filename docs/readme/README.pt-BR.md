@@ -65,9 +65,9 @@ O último comando testa a leitura e a alteração dos dados Local Storage e Sess
 
 ## Lançamento e documentação
 
-Versão atual: **0.3.9**. Requer **Chrome 114 ou mais recente**.
+Versão atual: **0.3.10**. Requer **Chrome 114 ou mais recente**.
 
-- [Notas de lançamento da versão v0.3.9](../../docs/release-notes-v0.3.9.md)
+- [Notas de lançamento da versão v0.3.10](../../docs/release-notes-v0.3.10.md)
 - [Manutenção da localização](../../docs/localization.md)
 - [Formato do pacote de dados do site com controle de versão](../../docs/site-data-package-v1.md)
 - [Descrições da loja e imagens promocionais da loja virtual Chrome](../../store-assets/)

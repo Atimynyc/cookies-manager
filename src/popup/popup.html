@@ -17,12 +17,15 @@
             <img class="site-icon" id="siteIcon" alt="" width="16" height="16" hidden>
             <div class="site-host" id="hostLabel" data-i18n="Loading page">Loading page</div>
           </div>
-          <div class="site-count" id="cookieCount" data-i18n="0 cookies">0 cookies</div>
+          <div class="site-switch" hidden>
+            <span class="site-select-icon" id="siteSelectIcon" aria-hidden="true" hidden></span>
+            <input id="siteSelect" type="text" role="combobox" aria-autocomplete="list" aria-controls="siteOptions" aria-expanded="false" aria-label="Browse site data" placeholder="Search domains" autocomplete="off" spellcheck="false" data-i18n-attrs="aria-label placeholder">
+            <div class="site-picker" id="sitePicker" popover="manual">
+              <div id="siteOptions" role="listbox" aria-label="Browse site data" data-i18n-attrs="aria-label"></div>
+              <p class="site-picker-empty" id="sitePickerEmpty" role="status" data-i18n="No matching domains" hidden>No matching domains</p>
+            </div>
+          </div>
         </section>
-
-        <label class="site-switch">
-          <select id="siteSelect" aria-label="Switch active tab site" title="Switch site" data-i18n-attrs="aria-label title"></select>
-        </label>
 
         <nav class="data-switch" aria-label="Data type" data-i18n-attrs="aria-label">
           <button class="is-active" id="cookiesViewButton" type="button" data-view="cookies" aria-pressed="true" data-i18n="Cookies">Cookies</button>
@@ -30,78 +33,95 @@
           <button id="sessionStorageViewButton" type="button" data-view="sessionStorage" aria-pressed="false" data-i18n="Session">Session</button>
         </nav>
 
-        <label class="search-field">
-          <span class="search-icon" aria-hidden="true" data-i18n="Search">Search</span>
-          <input id="searchInput" type="search" autocomplete="off" placeholder="Search name, value, domain, path" data-i18n-attrs="placeholder">
-        </label>
-
-        <div class="refresh-control" id="refreshControl">
-          <button class="icon-button refresh-action-button" id="refreshButton" type="button" title="Refresh current page" aria-label="Refresh current page">
+        <div class="site-data-controls">
+          <button class="icon-button clear-site-data-button" id="clearSiteDataButton" type="button" aria-label="Clear all current page cookies and storage" data-tooltip="Clear all cookies, Local Storage, and Session Storage for this page" disabled data-i18n-attrs="aria-label data-tooltip">
+            <img class="clear-site-data-icon" src="../../assets/logo-sliced.svg" alt="" width="20" height="20">
+          </button>
+          <button class="icon-button history-view-button" id="historyViewButton" type="button" title="Recent changes" aria-label="Show recent changes" aria-controls="historyPanel" aria-pressed="false" data-i18n-attrs="title aria-label">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4m-4 4a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4" />
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <path d="M3 3v5h5M12 7v5l3 2" />
+            </svg>
+            <span class="history-unread-dot" id="historyCountBadge" aria-hidden="true" hidden></span>
+          </button>
+          <button class="icon-button" id="profilesButton" type="button" title="Generate snapshots" aria-label="Generate snapshots" data-i18n-attrs="title aria-label">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 5h18v14H3z" />
+              <path d="M3 9h18M10 13h4" />
             </svg>
           </button>
         </div>
 
-        <button class="icon-button panel-button" id="openSidePanelButton" type="button" title="Open side panel" aria-label="Open side panel" data-i18n-attrs="title aria-label">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 5h16v14H4zM14 5v14" />
-          </svg>
-        </button>
+        <div class="extension-controls">
+          <div class="refresh-control" id="refreshControl">
+            <button class="icon-button refresh-action-button" id="refreshButton" type="button" title="Refresh current page" aria-label="Refresh current page">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4m-4 4a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4" />
+              </svg>
+            </button>
+          </div>
 
-        <div class="settings-control" id="settingsControl">
-          <button class="icon-button settings-button" id="settingsButton" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settingsMenu" aria-expanded="false" data-i18n-attrs="title aria-label">
+          <button class="icon-button panel-button" id="openSidePanelButton" type="button" title="Open side panel" aria-label="Open side panel" data-i18n-attrs="title aria-label">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="m9.5 3-.6 2.2-2 .9-2-.6-2.4 4.1 1.6 1.6v2.3l-1.6 1.6 2.4 4.1 2-.6 2 .9.6 2.2h5l.6-2.2 2-.9 2 .6 2.4-4.1-1.6-1.6v-2.3l1.6-1.6-2.4-4.1-2 .6-2-.9-.6-2.2z" />
-              <circle cx="12" cy="12" r="3" />
+              <path d="M4 5h16v14H4zM14 5v14" />
             </svg>
           </button>
-          <section class="settings-menu" id="settingsMenu" role="dialog" aria-labelledby="settingsTitle" hidden>
-            <h2 id="settingsTitle" data-i18n="Settings">Settings</h2>
-            <div class="settings-controls">
-              <div class="settings-preferences-row">
-                <select id="languageSelect" aria-label="Language" data-i18n-attrs="aria-label"></select>
-                <button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Dark theme" data-i18n-attrs="aria-label" disabled>
-                  <svg class="icon theme-sun" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="4" />
-                    <path d="M12 2v2M12 20v2M2 12h2M20 12h2m-3-7 1.4-1.4M5.6 18.4 7 17m10 0 1.4 1.4M5.6 5.6 7 7" />
+
+          <div class="settings-control" id="settingsControl">
+            <button class="icon-button settings-button" id="settingsButton" type="button" title="Settings" aria-label="Settings" aria-haspopup="dialog" aria-controls="settingsMenu" aria-expanded="false" data-i18n-attrs="title aria-label">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m9.5 3-.6 2.2-2 .9-2-.6-2.4 4.1 1.6 1.6v2.3l-1.6 1.6 2.4 4.1 2-.6 2 .9.6 2.2h5l.6-2.2 2-.9 2 .6 2.4-4.1-1.6-1.6v-2.3l1.6-1.6-2.4-4.1-2 .6-2-.9-.6-2.2z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+            <section class="settings-menu" id="settingsMenu" role="dialog" aria-labelledby="settingsTitle" hidden>
+              <header class="settings-menu-header">
+                <h2 id="settingsTitle" data-i18n="Settings">Settings</h2>
+                <a class="icon-button report-issue-link" id="reportIssueLink"
+                  target="_blank" rel="noopener noreferrer" aria-label="Report an issue" data-tooltip="Report an issue"
+                  data-i18n-attrs="aria-label data-tooltip">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-5 3V6a2 2 0 0 1 2-2Z" />
+                    <path d="M12 8v3.5m0 3.5h.01" />
                   </svg>
-                  <svg class="icon theme-moon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
-                  </svg>
-                </button>
-              </div>
-              <label class="refresh-setting settings-refresh-row" title="Reload the active page after editing data" data-i18n-attrs="title">
-                <span class="refresh-setting-copy">
-                  <span class="refresh-setting-title" id="autoRefreshTitle" data-i18n="Reload after changes">Reload after changes</span>
-                  <span class="visually-hidden" id="autoRefreshNote" data-i18n="Reload the active page after editing data">Reload the active page after editing data</span>
-                </span>
-                <input id="autoRefreshToggle" type="checkbox" aria-labelledby="autoRefreshTitle" aria-describedby="autoRefreshNote">
-                <span class="switch-track" aria-hidden="true"></span>
-              </label>
-              <div class="refresh-setting settings-access-row" title="Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit. Turn off to ask for access on new sites." data-i18n-attrs="title">
-                <span class="refresh-setting-copy">
-                  <span class="refresh-setting-title" id="allSitesAccessTitle" data-i18n="Allow access all sites">Allow access all sites</span>
-                  <span class="visually-hidden" id="allSitesAccessNote" data-i18n="Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit.">Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit.</span>
-                  <span class="visually-hidden" id="allSitesAccessOffNote" data-i18n="Turn off to ask for access on new sites.">Turn off to ask for access on new sites.</span>
-                </span>
-                <button class="all-sites-toggle" id="allSitesAccessToggle" type="button" role="switch" aria-checked="false" aria-labelledby="allSitesAccessTitle" aria-describedby="allSitesAccessNote allSitesAccessOffNote" disabled>
+                </a>
+              </header>
+              <div class="settings-controls">
+                <div class="settings-preferences-row">
+                  <select id="languageSelect" aria-label="Language" data-i18n-attrs="aria-label"></select>
+                  <button class="theme-toggle" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Dark theme" data-i18n-attrs="aria-label" disabled>
+                    <svg class="icon theme-sun" viewBox="0 0 24 24" aria-hidden="true">
+                      <circle cx="12" cy="12" r="4" />
+                      <path d="M12 2v2M12 20v2M2 12h2M20 12h2m-3-7 1.4-1.4M5.6 18.4 7 17m10 0 1.4 1.4M5.6 5.6 7 7" />
+                    </svg>
+                    <svg class="icon theme-moon" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M20.9 13A9 9 0 0 1 11 3.1 9 9 0 1 0 20.9 13Z" />
+                    </svg>
+                  </button>
+                </div>
+                <label class="refresh-setting settings-refresh-row" title="Reload the active page after editing data" data-i18n-attrs="title">
+                  <span class="refresh-setting-copy">
+                    <span class="refresh-setting-title" id="autoRefreshTitle" data-i18n="Reload after changes">Reload after changes</span>
+                    <span class="visually-hidden" id="autoRefreshNote" data-i18n="Reload the active page after editing data">Reload the active page after editing data</span>
+                  </span>
+                  <input id="autoRefreshToggle" type="checkbox" aria-labelledby="autoRefreshTitle" aria-describedby="autoRefreshNote">
                   <span class="switch-track" aria-hidden="true"></span>
-                </button>
+                </label>
+                <div class="refresh-setting settings-access-row" title="Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit. Turn off to ask for access on new sites." data-i18n-attrs="title">
+                  <span class="refresh-setting-copy">
+                    <span class="refresh-setting-title" id="allSitesAccessTitle" data-i18n="Allow access all sites">Allow access all sites</span>
+                    <span class="visually-hidden" id="allSitesAccessNote" data-i18n="Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit.">Read cookies, localStorage, and sessionStorage on all HTTP/HTTPS sites you visit.</span>
+                    <span class="visually-hidden" id="allSitesAccessOffNote" data-i18n="Turn off to ask for access on new sites.">Turn off to ask for access on new sites.</span>
+                  </span>
+                  <button class="all-sites-toggle" id="allSitesAccessToggle" type="button" role="switch" aria-checked="false" aria-labelledby="allSitesAccessTitle" aria-describedby="allSitesAccessNote allSitesAccessOffNote" disabled>
+                    <span class="switch-track" aria-hidden="true"></span>
+                  </button>
+                </div>
               </div>
-            </div>
-            <p class="settings-error" id="settingsError" role="alert" hidden></p>
-          </section>
+              <p class="settings-error" id="settingsError" role="alert" hidden></p>
+            </section>
+          </div>
         </div>
-
-        <button class="history-view-button" id="historyViewButton" type="button" title="Recent changes" aria-label="Show recent changes" aria-controls="historyPanel" aria-pressed="false" data-i18n-attrs="title aria-label">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-            <path d="M3 3v5h5M12 7v5l3 2" />
-          </svg>
-          <span data-i18n="History">History</span>
-          <span class="history-count-badge" id="historyCountBadge" hidden>0</span>
-        </button>
       </header>
 
       <section class="status-bar" id="statusBar" hidden>
@@ -135,13 +155,17 @@
       <section class="content">
         <section class="table-pane" aria-label="Cookie list" data-i18n-attrs="aria-label">
           <div class="table-global-toolbar" aria-label="Site data actions" data-i18n-attrs="aria-label">
+            <label class="search-field">
+              <span class="search-icon" aria-hidden="true"></span>
+              <input id="searchInput" type="search" autocomplete="off" aria-label="Search" placeholder="Search name, value, domain, path" data-i18n-attrs="aria-label placeholder">
+            </label>
             <button class="data-action-button" id="importButton" type="button" aria-label="Import" data-i18n-attrs="aria-label">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
                 <path d="m17 8-5-5-5 5" />
                 <path d="M12 3v12" />
               </svg>
-              <span data-i18n="Import">Import</span>
+              <span class="data-action-label" aria-hidden="true"><span data-i18n="Import">Import</span></span>
             </button>
             <button class="data-action-button" id="exportButton" type="button" aria-label="Export" data-i18n-attrs="aria-label">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -149,18 +173,11 @@
                 <path d="m7 10 5 5 5-5" />
                 <path d="M12 15V3" />
               </svg>
-              <span data-i18n="Export">Export</span>
-            </button>
-            <button class="data-action-button secondary-action-button" id="profilesButton" type="button" aria-label="Saved States" data-i18n-attrs="aria-label">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M3 5h18v14H3z" />
-                <path d="M3 9h18M10 13h4" />
-              </svg>
-              <span data-i18n="Saved States">Saved States</span>
+              <span class="data-action-label" aria-hidden="true"><span data-i18n="Export">Export</span></span>
             </button>
           </div>
 
-          <div class="table-wrap">
+          <div class="table-wrap" data-overlay-scrollbar="xy">
             <table>
               <thead>
                 <tr>
@@ -230,7 +247,7 @@
             <section class="detail-view" id="detailsView" aria-label="Cookie editor" data-i18n-attrs="aria-label">
               <div class="detail-empty" id="detailPlaceholder" data-i18n="Select a cookie">Select a cookie</div>
 
-              <form class="editor" id="cookieEditor" hidden>
+              <form class="editor" id="cookieEditor" data-overlay-scrollbar="y" hidden>
                 <header class="editor-header">
                   <div class="editor-title-block">
                     <h1 id="editorName" data-i18n="Cookie">Cookie</h1>
@@ -308,9 +325,9 @@
                     </div>
                   </div>
                   <div class="value-workspace">
-                    <textarea id="valueInput" spellcheck="false"></textarea>
+                    <textarea id="valueInput" data-overlay-scrollbar="y" spellcheck="false"></textarea>
                     <section class="tool-output" id="toolOutput" aria-live="polite" hidden>
-                      <pre id="toolOutputBody"></pre>
+                      <pre id="toolOutputBody" data-overlay-scrollbar="y"></pre>
                     </section>
                     <div class="value-workspace-footer">
                       <div class="value-view-switch" id="valueViewSwitch" hidden>
@@ -593,7 +610,7 @@
 
             <div class="package-preview" id="packagePreview" hidden>
               <div class="package-preview-header">
-                <button class="icon-button package-preview-back" id="backToSavedStatesButton" type="button" aria-label="Back" title="Back" data-i18n-attrs="aria-label title" hidden>
+                <button class="icon-button package-preview-back" id="backToSavedStatesButton" type="button" aria-label="Back to snapshots" title="Back to snapshots" data-i18n-attrs="aria-label title" hidden>
                   <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M19 12H5m7-7-7 7 7 7" />
                   </svg>
@@ -706,24 +723,21 @@
 
           <section class="workbench-view profiles-view" id="profilesView" data-workbench-view="profiles" hidden>
             <div class="profiles-toolbar">
-              <div>
-                <div class="profiles-title-row">
-                  <strong data-i18n="Saved states">Saved states</strong>
-                  <button class="profile-help-button" id="profileHelpButton" type="button" aria-label="How saved states work" data-tooltip="How saved states work" data-i18n-attrs="aria-label data-tooltip">
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                      <circle cx="12" cy="12" r="10" />
-                      <path d="M9.1 9a3 3 0 1 1 5.8 1c0 2-2.9 2-2.9 4" />
-                      <path d="M12 17h.01" />
-                    </svg>
-                  </button>
-                </div>
+              <div class="profiles-title-row">
                 <span id="profileCount" data-i18n="0 saved">0 saved</span>
+                <button class="profile-help-button" id="profileHelpButton" type="button" aria-label="How snapshots work" data-tooltip="How snapshots work" data-i18n-attrs="aria-label data-tooltip">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M9.1 9a3 3 0 1 1 5.8 1c0 2-2.9 2-2.9 4" />
+                    <path d="M12 17h.01" />
+                  </svg>
+                </button>
               </div>
-              <button class="primary-button" id="newProfileButton" type="button" data-i18n="Save current state">Save current state</button>
+              <button class="primary-button" id="newProfileButton" type="button" data-i18n="Generate snapshot">Generate snapshot</button>
             </div>
             <p class="workbench-feedback is-error" id="profileListError" role="alert" hidden></p>
             <div class="profile-list" id="profileList"></div>
-            <div class="profile-empty" id="profileEmpty" data-i18n="No saved states">No saved states</div>
+            <div class="profile-empty" id="profileEmpty" data-i18n="No snapshots yet">No snapshots yet</div>
 
             <form class="profile-form" id="profileForm" hidden>
               <div class="profile-form-grid">
@@ -764,7 +778,7 @@
               <p class="workbench-feedback is-error" id="profileFormError" role="alert" hidden></p>
               <div class="workbench-footer-actions">
                 <button id="cancelProfileButton" type="button" data-i18n="Cancel">Cancel</button>
-                <button class="primary-button" type="submit" data-i18n="Save state">Save state</button>
+                <button class="primary-button" type="submit" data-i18n="Save snapshot">Save snapshot</button>
               </div>
             </form>
 
@@ -772,7 +786,7 @@
               <div class="profile-apply-header">
                 <div>
                   <strong id="profileApplyName"></strong>
-                  <span id="profileApplyMode" data-i18n="Apply saved state">Apply saved state</span>
+                  <span id="profileApplyMode" data-i18n="Restore snapshot">Restore snapshot</span>
                 </div>
                 <button id="cancelProfileApplyButton" type="button" data-i18n="Cancel">Cancel</button>
               </div>
@@ -794,36 +808,36 @@
         <form method="dialog">
           <div class="app-dialog-body profile-help-body" id="profileHelpBody">
             <div>
-              <h2 id="profileHelpTitle" data-i18n="How saved states work">How saved states work</h2>
-              <p id="profileHelpIntro" data-i18n="A saved state keeps a reusable set of Cookies, Local Storage, and Session Storage for a site.">A saved state keeps a reusable set of Cookies, Local Storage, and Session Storage for a site.</p>
+              <h2 id="profileHelpTitle" data-i18n="How snapshots work">How snapshots work</h2>
+              <p id="profileHelpIntro" data-i18n="A snapshot captures site data so you can restore it later, including Cookies, Local Storage, and Session Storage.">A snapshot captures site data so you can restore it later, including Cookies, Local Storage, and Session Storage.</p>
             </div>
 
             <section class="profile-help-section">
-              <h3 data-i18n="Save the current state">Save the current state</h3>
+              <h3 data-i18n="Generate snapshot">Generate snapshot</h3>
               <ol>
-                <li data-i18n="Open the site state you want to reuse, then select $1.">Open the site state you want to reuse, then select <strong data-i18n="Save current state">Save current state</strong>.</li>
+                <li data-i18n="Open the site you want to capture, then select $1.">Open the site you want to capture, then select <strong data-i18n="Generate snapshot">Generate snapshot</strong>.</li>
                 <li data-i18n="Choose the capture scope: the current data view, selected items, or all site data.">Choose the capture scope: the current data view, selected items, or all site data.</li>
-                <li data-i18n="Add optional variables, then save. Saved states stay in this browser unless you export them.">Add optional variables, then save. Saved states stay in this browser unless you export them.</li>
+                <li data-i18n="Add optional variables, then save the snapshot. Snapshots stay in this browser unless you export them.">Add optional variables, then save the snapshot. Snapshots stay in this browser unless you export them.</li>
               </ol>
             </section>
 
             <section class="profile-help-section">
               <h3 data-i18n="Variables">Variables</h3>
-              <p data-i18n="Enter one captured value per line. Matching values in the saved data are replaced with a variable.">Enter one captured value per line. Matching values in the saved data are replaced with a variable.</p>
+              <p data-i18n="Enter one captured value per line. Matching values in the snapshot are replaced with a variable.">Enter one captured value per line. Matching values in the snapshot are replaced with a variable.</p>
               <dl class="profile-help-examples">
                 <dt><code>userId=42</code></dt>
-                <dd data-i18n="Prefills $1 when applying the saved state.">Prefills <code>42</code> when applying the saved state.</dd>
+                <dd data-i18n="Prefills $1 when restoring the snapshot.">Prefills <code>42</code> when restoring the snapshot.</dd>
                 <dt><code>!userId=42</code></dt>
-                <dd data-i18n="Asks for the value every time and does not store $1 in the saved state.">Asks for the value every time and does not store <code>42</code> in the saved state.</dd>
+                <dd data-i18n="Asks for the value each time and omits $1 from the snapshot.">Asks for the value each time and omits <code>42</code> from the snapshot.</dd>
               </dl>
             </section>
 
             <section class="profile-help-section">
-              <h3 data-i18n="Apply a saved state">Apply a saved state</h3>
+              <h3 data-i18n="Restore a snapshot">Restore a snapshot</h3>
               <ol>
-                <li data-i18n="Select $1 and enter any requested variables.">Select <strong data-i18n="Apply">Apply</strong> and enter any requested variables.</li>
+                <li data-i18n="Select $1 and enter any requested variables.">Select <strong data-i18n="Restore">Restore</strong> and enter any requested variables.</li>
                 <li data-i18n="For a different origin, explicitly enable origin mapping.">For a different origin, explicitly enable origin mapping.</li>
-                <li data-i18n="Preview the changes and conflict handling before applying them.">Preview the changes and conflict handling before applying them.</li>
+                <li data-i18n="Preview the changes and conflict handling before restoring the snapshot.">Preview the changes and conflict handling before restoring the snapshot.</li>
               </ol>
             </section>
           </div>

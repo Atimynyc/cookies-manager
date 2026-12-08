@@ -32,7 +32,7 @@ export function createSavedStatesView({
       state.profiles = await onLoadProfiles();
     } catch (error) {
       state.profiles = [];
-      setFeedback(elements.profileListError, error?.message || t("Failed to load saved states."));
+      setFeedback(elements.profileListError, error?.message || t("Failed to load snapshots."));
     }
     renderProfiles();
     if (focusProfileId) {
@@ -97,7 +97,7 @@ export function createSavedStatesView({
       hideProfileForm();
       renderProfiles();
     } catch (error) {
-      setFeedback(elements.profileFormError, error?.message || t("Failed to save state."));
+      setFeedback(elements.profileFormError, error?.message || t("Failed to save snapshot."));
     } finally {
       setBusy(false);
     }
@@ -148,7 +148,7 @@ export function createSavedStatesView({
     actions.className = "profile-item-actions";
     actions.append(
       profileButton(t("Preview"), () => void previewSavedProfile(profile)),
-      profileButton(t("Apply"), () => showProfileApply(profile), "primary-button"),
+      profileButton(t("Restore"), () => showProfileApply(profile), "primary-button"),
       profileButton(t("Rename"), () => updateProfileList(onRenameProfile(profile))),
       profileButton(t("Copy"), () => updateProfileList(onDuplicateProfile(profile))),
       profileButton(t("Export"), () => exportProfile(profile)),
@@ -177,7 +177,7 @@ export function createSavedStatesView({
         renderProfiles();
       }
     } catch (error) {
-      setFeedback(elements.profileListError, error?.message || t("Failed to update saved states."));
+      setFeedback(elements.profileListError, error?.message || t("Failed to update snapshots."));
     } finally {
       setBusy(false);
     }
@@ -196,7 +196,7 @@ export function createSavedStatesView({
     state.applyingProfile = profile;
     state.applyMode = mode;
     elements.profileApplyName.textContent = profile.name;
-    elements.profileApplyMode.textContent = mode === "preview" ? t("Preview") : t("Apply saved state");
+    elements.profileApplyMode.textContent = mode === "preview" ? t("Preview") : t("Restore snapshot");
     elements.profileVariableInputs.replaceChildren(...profile.variables.map((variable) => {
       const label = document.createElement("label");
       label.className = "workbench-field";
@@ -238,7 +238,7 @@ export function createSavedStatesView({
       state.applyingProfile = null;
       state.applyMode = "apply";
     } catch (error) {
-      setFeedback(elements.profileListError, error?.message || t("Failed to prepare saved state."));
+      setFeedback(elements.profileListError, error?.message || t("Failed to prepare snapshot."));
     } finally {
       setBusy(false);
     }
@@ -258,7 +258,7 @@ export function createSavedStatesView({
       await onPrepareProfile(profile, inputs, elements.profileMappingToggle.checked);
       hideProfileApply();
     } catch (error) {
-      setFeedback(elements.profileApplyError, error?.message || t("Failed to prepare saved state."));
+      setFeedback(elements.profileApplyError, error?.message || t("Failed to prepare snapshot."));
     } finally {
       setBusy(false);
     }
@@ -269,7 +269,7 @@ export function createSavedStatesView({
     if (state.applyingProfile) {
       elements.profileApplyMode.textContent = state.applyMode === "preview"
         ? t("Preview")
-        : t("Apply saved state");
+        : t("Restore snapshot");
     }
   }
 

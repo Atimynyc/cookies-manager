@@ -67,9 +67,9 @@ npm run test:acceptance -- --storage-only
 
 ## 发布与文档
 
-当前版本：**0.3.9**。需要 **Chrome 114 或更高版本**。
+当前版本：**0.3.10**。需要 **Chrome 114 或更高版本**。
 
-- [v0.3.9 发布说明](../../docs/release-notes-v0.3.9.md)
+- [v0.3.10 发布说明](../../docs/release-notes-v0.3.10.md)
 - [本地化维护](../../docs/localization.md)
 - [版本化站点数据包格式](../../docs/site-data-package-v1.md)
 - [Chrome 网上应用店说明和宣传图片](../../store-assets/)

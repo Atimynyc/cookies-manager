@@ -10,6 +10,8 @@ export function createHistoryView({
   onSelectHistoryView,
   onUndo
 }) {
+  let unreadCount = 0;
+
   function renderHistory() {
     if (!elements.historyList) {
       return;
@@ -39,17 +41,13 @@ export function createHistoryView({
     return state.recentChanges.filter((change) => change.itemKind === itemKind);
   }
 
-  function updateHistoryButtonState(unreadCount = null) {
+  function updateHistoryButtonState() {
     const isHistoryView = state.activeDetailView === "history";
-    const visibleBadgeCount = elements.historyCountBadge.hidden ? 0 : elements.historyCountBadge.textContent;
-    const count = unreadCount === null ? visibleBadgeCount : unreadCount;
-    const label = isHistoryView
-      ? t("Back to details")
-      : count
-        ? t`${count} unread changes`
-        : t("Recent changes");
+    const label = isHistoryView ? t("Back to details") : t("Recent changes");
     elements.historyViewButton.title = label;
-    elements.historyViewButton.setAttribute("aria-label", label);
+    elements.historyViewButton.setAttribute(
+      "aria-label", !isHistoryView && unreadCount ? t`${unreadCount} unread changes` : label
+    );
   }
 
   function clearHistoryDetail() {
@@ -85,9 +83,9 @@ export function createHistoryView({
   }
 
   function updateHistoryBadge(count) {
+    unreadCount = count;
     elements.historyCountBadge.hidden = count === 0;
-    elements.historyCountBadge.textContent = count > 9 ? "9+" : String(count);
-    updateHistoryButtonState(count);
+    updateHistoryButtonState();
   }
 
   function createHistoryItem(change) {

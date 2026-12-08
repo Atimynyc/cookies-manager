@@ -29,6 +29,9 @@ for (const locale of locales) {
       if (key.startsWith("m_")) assert.equal(key, messageKey(base[key].description));
       assert.deepEqual(slots(entry.message), slots(base[key].message), `${locale}/${key}: changed placeholders`);
       assert.deepEqual(entry.placeholders, base[key].placeholders, `${locale}/${key}: changed placeholder definitions`);
+      for (const slot of slots(entry.message)) {
+        assert.ok(entry.placeholders?.[slot.slice(1, -1)], `${locale}/${key}: missing definition for ${slot}`);
+      }
       assert.ok(!/\{\{(?:ARG|TERM)\d+\}\}/.test(entry.message), `${locale}/${key}: unreplaced translation marker`);
     }
     console.log(`${locale}: ${keys.length} messages verified`);

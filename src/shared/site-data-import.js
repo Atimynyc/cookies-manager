@@ -17,7 +17,8 @@ const PACKAGE_KINDS = ["cookies", "localStorage", "sessionStorage"];
 
 export function buildSiteDataImportPreview(dataPackage, currentData, {
   targetUrl,
-  mapSourceToTarget = false
+  mapSourceToTarget = false,
+  cookieDomainOnly = false
 } = {}) {
   const target = parseTargetUrl(targetUrl);
   const source = new URL(dataPackage.source.url);
@@ -36,8 +37,13 @@ export function buildSiteDataImportPreview(dataPackage, currentData, {
       const duplicate = seenIds.has(previewId);
       seenIds.add(previewId);
       const current = mapped.item ? currentByKind[kind].get(itemId) || null : null;
+      const unavailable = cookieDomainOnly && kind !== "cookies"
+        ? t("Open a page on this site to view its Local Storage or Session Storage.")
+        : cookieDomainOnly && mapped.item?.domain.replace(/^\./, "") !== target.hostname
+          ? t("The cookie domain is outside the target site.")
+          : "";
       const classification = classifyPreviewItem(kind, mapped.item, current, {
-        unsupportedReason: mapped.reason,
+        unsupportedReason: mapped.reason || unavailable,
         duplicate
       });
 

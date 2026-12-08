@@ -27,6 +27,11 @@ export function getDisplayHost(value) {
   return url.host;
 }
 
+export function getTabFaviconUrl(tab) {
+  const url = typeof tab?.favIconUrl === "string" ? tab.favIconUrl.trim() : "";
+  return url.toLowerCase().startsWith("chrome-extension://") ? "" : url;
+}
+
 export function getSiteOrigin(value) {
   return parseHttpUrl(value)?.origin || "";
 }

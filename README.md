@@ -67,9 +67,9 @@ The last command tests reading and changing a website's Local Storage and Sessio
 
 ## Release and documentation
 
-Current version: **0.3.9**. Requires **Chrome 114 or newer**.
+Current version: **0.3.10**. Requires **Chrome 114 or newer**.
 
-- [v0.3.9 release notes](docs/release-notes-v0.3.9.md)
+- [v0.3.10 release notes](docs/release-notes-v0.3.10.md)
 - [Localization maintenance](docs/localization.md)
 - [Versioned site data package format](docs/site-data-package-v1.md)
 - [Store descriptions and promotional images for the Chrome Web Store](store-assets/)

@@ -43,6 +43,7 @@ try {
     { url: originA, name: "other_cookie", value: "other", expires }
   ]);
   popup = await openExtensionPage(extensionId, pageA);
+  await enableSitePicker(popup);
   await assertDraftFlow(pageA, originA, originB, expires);
   await popup.screenshot({ path: path.join(artifactDir, "v032-popup-draft.png"), fullPage: true });
   console.log("ok: draft retention, conflicts and Reset");
@@ -102,10 +103,34 @@ async function openExtensionPage(extensionId, activePage, surface = "popup") {
 
 async function refreshTarget(page) {
   await page.bringToFront();
+  await expectSelectedSite(page);
   await popup.locator("#refreshButton").click();
   await expect(popup.locator("#loadingState")).toBeHidden();
-  await expect(popup.locator("#hostLabel")).toContainText(new URL(page.url()).host);
-  await ensureSitePermission(popup);
+  await expectSelectedSite(page);
+}
+
+async function enableSitePicker(page) {
+  await page.locator("#settingsButton").click();
+  await page.locator("#allSitesAccessToggle").click();
+  await page.locator("#allSitesAccessDialogConfirmButton").click();
+  await expect(page.locator("#allSitesAccessDialog")).toBeHidden();
+  await expect(page.locator("#siteSelect")).toBeEnabled();
+}
+
+async function selectTarget(page) {
+  const label = await getSiteLabel(page);
+  await popup.locator("#siteSelect").click();
+  await popup.getByRole("option", { name: label, exact: true }).click();
+  await expectSelectedSite(page);
+}
+
+async function expectSelectedSite(page) {
+  await expect(popup.locator("#siteSelect")).toHaveValue(await getSiteLabel(page));
+  await expect(popup.locator("#loadingState")).toBeHidden();
+}
+
+async function getSiteLabel(page) {
+  return `${new URL(page.url()).host} - ${await page.title()}`;
 }
 
 async function ensureSitePermission(page) {
@@ -149,10 +174,11 @@ async function assertDraftFlow(pageA, originA, originB, expires) {
   await expect(popup.locator("#editorFavoriteButton")).toBeEnabled();
   const otherSite = await context.newPage();
   await otherSite.goto(`${originB}/?seed=other-site`);
-  await refreshTarget(otherSite);
+  await pageA.bringToFront();
+  await selectTarget(otherSite);
   await selectItem("draft_cookie");
   await expect(value).toHaveValue("baseline");
-  await refreshTarget(pageA);
+  await selectTarget(pageA);
   await selectItem("draft_cookie");
   await expect(value).toHaveValue("retained-draft");
   await otherSite.close();
@@ -210,14 +236,17 @@ async function assertSessionHistory(pageA, originA) {
   await expect(popup.locator("#statusMessage")).toHaveText("Saved session_plain.");
   const otherTab = await context.newPage();
   await otherTab.goto(`${originA}/?seed=other-tab`);
-  await refreshTarget(otherTab);
+  await otherTab.evaluate(() => { document.title = "Other session tab"; });
+  await otherTab.bringToFront();
+  await expectSelectedSite(otherTab);
   await popup.locator("#historyViewButton").click();
   const historyItem = popup.locator("#historyList li").filter({ hasText: "session_plain" }).first();
   const undo = historyItem.locator(".history-undo-button");
   await expect(undo).toBeDisabled();
   await expect(undo).toHaveAttribute("title", /original tab/);
   assert.equal(await otherTab.evaluate(() => sessionStorage.getItem("session_plain")), "session-before-other-tab");
-  await refreshTarget(pageA);
+  await pageA.bringToFront();
+  await expectSelectedSite(pageA);
   await expect(undo).toBeEnabled();
   await undo.click();
   await expect(popup.locator("#statusMessage")).toHaveText("Undid the selected change.");
@@ -232,14 +261,15 @@ async function assertLocalHistory(pageA, originA, originB) {
   await expect(popup.locator("#statusMessage")).toHaveText("Saved local_plain.");
   const otherSite = await context.newPage();
   await otherSite.goto(`${originB}/?seed=local-other`);
-  await refreshTarget(otherSite);
+  await pageA.bringToFront();
+  await selectTarget(otherSite);
   await switchView("localStorage");
   await popup.locator("#historyViewButton").click();
   const undo = popup.locator("#historyList li").filter({ hasText: "local_plain" }).first().locator(".history-undo-button");
   await expect(undo).toBeDisabled();
   await expect(undo).toHaveAttribute("title", `Undo is only available for ${originA}.`);
   assert.equal(await otherSite.evaluate(() => localStorage.getItem("local_plain")), "local-before-local-other");
-  await refreshTarget(pageA);
+  await selectTarget(pageA);
   if (await popup.locator("#historyPanel").isHidden()) await popup.locator("#historyViewButton").click();
   await expect(undo).toBeEnabled();
   await undo.click();
@@ -262,7 +292,7 @@ async function assertSavedStateLimit(sidePanel, originA) {
   await sidePanel.locator("#profilesButton").click();
   await expect(sidePanel.locator("#profileCount")).toHaveText("50 saved");
   await sidePanel.locator(".profile-item").first().getByRole("button", { name: "Copy", exact: true }).click();
-  await expect(sidePanel.locator("#profileListError")).toContainText("limited to 50 states");
+  await expect(sidePanel.locator("#profileListError")).toContainText("You can save up to 50 snapshots");
   await expect(sidePanel.locator("#profileListError")).toBeVisible();
   const after = await sidePanel.evaluate(async () => (await chrome.storage.local.get("siteDataProfiles")).siteDataProfiles);
   assert.deepEqual(after, before);

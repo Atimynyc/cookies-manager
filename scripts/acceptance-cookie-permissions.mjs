@@ -99,7 +99,7 @@ for (const mode of ["legacy", "complete"]) {
     const visibleNames = (await popup.locator("#cookieTableBody .name-cell-text").allTextContents()).sort();
     assert.deepEqual(visibleNames, browserNames, "After one Allow, the list must match the browser's applicable cookies");
     assert.deepEqual(await popup.evaluate(() => globalThis.requestedCookieOrigins), completeScope);
-    assert.equal(await popup.locator("#cookieCount").textContent(), "5 cookies");
+    assert.equal(await popup.locator("#selectionCountLabel").textContent(), "0 selected | total 5");
     assert.equal(await popup.locator("#statusBar.is-error").count(), 0);
     await popup.screenshot({ path: path.join(artifactDir, "cookies-after-allow.png") });
     await target.bringToFront();

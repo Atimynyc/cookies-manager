@@ -104,7 +104,7 @@ async function openSurface(fixture, surface = "popup", width = 760) {
   const page = await fixture.context.newPage();
   await page.setViewportSize({ width, height: 820 });
   await page.addInitScript(() => {
-    globalThis.siteAccessReads = { cookies: 0, scripting: 0 };
+    globalThis.siteAccessReads = { cookies: 0, scripting: 0, cookieIndex: 0 };
     globalThis.siteAccessRequests = [];
     globalThis.siteAccessRequestResults = [];
     globalThis.siteAccessRequestGestures = [];
@@ -129,7 +129,11 @@ async function openSurface(fixture, surface = "popup", width = 760) {
     const getAll = chrome.cookies.getAll.bind(chrome.cookies);
     const executeScript = chrome.scripting.executeScript.bind(chrome.scripting);
     const request = chrome.permissions.request.bind(chrome.permissions);
-    chrome.cookies.getAll = (...args) => { globalThis.siteAccessReads.cookies += 1; return getAll(...args); };
+    chrome.cookies.getAll = (details, ...args) => {
+      const key = details.url || details.domain ? "cookies" : "cookieIndex";
+      globalThis.siteAccessReads[key] += 1;
+      return getAll(details, ...args);
+    };
     chrome.scripting.executeScript = (...args) => { globalThis.siteAccessReads.scripting += 1; return executeScript(...args); };
     chrome.permissions.request = (options, callback) => {
       globalThis.siteAccessRequests.push(options.origins);
@@ -193,8 +197,10 @@ async function assertCompactSettings(page) {
   assert.ok(accessTooltip?.includes("Turn off to ask for access on new sites."), "The tooltip must explain how to restore per-site authorization");
 }
 
-async function assertNoReads(page) {
-  assert.deepEqual(await page.evaluate(() => globalThis.siteAccessReads), { cookies: 0, scripting: 0 });
+async function assertNoReads(page, { allowCookieIndex = false } = {}) {
+  const { cookies, scripting, cookieIndex } = await page.evaluate(() => globalThis.siteAccessReads);
+  assert.deepEqual({ cookies, scripting }, { cookies: 0, scripting: 0 });
+  if (!allowCookieIndex) assert.equal(cookieIndex, 0);
 }
 
 async function getAllSitesPreference(page) {
@@ -212,7 +218,7 @@ async function assertNoAuthorization(page) {
 
 async function resetAccessObservations(page) {
   await page.evaluate(() => {
-    globalThis.siteAccessReads = { cookies: 0, scripting: 0 };
+    globalThis.siteAccessReads = { cookies: 0, scripting: 0, cookieIndex: 0 };
     globalThis.siteAccessDialogShows = [];
   });
 }
@@ -265,6 +271,82 @@ async function reloadForTarget(fixture, page, url) {
   await visitTarget(fixture.target, url);
   await page.reload();
   await waitReady(page);
+}
+
+async function assertSitePicker(fixture, popup) {
+  const openUrl = urls[1];
+  const unopenedUrl = "https://picker-unopened.no-tab.test/";
+  const openHost = new URL(openUrl).hostname;
+  const unopenedHost = new URL(unopenedUrl).hostname;
+  const openCookie = "picker_open_cookie";
+  const unopenedCookie = "picker_unopened_cookie";
+  const worker = await getWorker(fixture.context);
+  const getActiveTab = () => worker.evaluate(async () => {
+    const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+    return { id: tab.id, url: tab.url };
+  });
+  const assertUnopened = async () => assert.equal(await worker.evaluate(async (url) => {
+    return (await chrome.tabs.query({ url: `${url}*` })).length;
+  }, unopenedUrl), 0, "The Cookie-only domain must remain unopened");
+
+  const otherTab = await fixture.context.newPage();
+  try {
+    await otherTab.goto(openUrl);
+    await fixture.context.addCookies([
+      { name: openCookie, value: "open-site-value", url: openUrl },
+      { name: unopenedCookie, value: "unopened-site-value", url: unopenedUrl }
+    ]);
+    await fixture.target.bringToFront();
+    await popup.reload();
+    await waitReady(popup);
+    await popup.locator("#cookiesViewButton").click();
+    await waitReady(popup);
+
+    const activeTab = await getActiveTab();
+    assert.equal(activeTab.url, fixture.target.url());
+    const picker = popup.getByRole("combobox", { name: "Browse site data" });
+    await picker.click();
+    await popup.getByRole("group", { name: "Current page" }).getByRole("option").waitFor();
+    await popup.getByRole("group", { name: "Open tabs" }).getByRole("option", { name: new RegExp(openHost) }).waitFor();
+    await popup.getByRole("group", { name: "Other domains with cookies" })
+      .getByRole("option", { name: unopenedHost, exact: true }).waitFor();
+    await picker.fill(openHost);
+    await picker.press("Enter");
+    await popup.getByText(openCookie, { exact: true }).waitFor();
+    assert.deepEqual(await getActiveTab(), activeTab, "Picker selection must preserve the active browser tab");
+
+    await assertUnopened();
+    await picker.fill(unopenedHost);
+    await popup.getByRole("option", { name: unopenedHost, exact: true }).click();
+    const row = popup.locator("#cookieTableBody tr").filter({ hasText: unopenedCookie });
+    await row.waitFor();
+    const storageMessage = "Open a page on this site to view its Local Storage or Session Storage.";
+    await resetAccessObservations(popup);
+    for (const view of ["#localStorageViewButton", "#sessionStorageViewButton"]) {
+      await popup.locator(view).click();
+      await waitReady(popup);
+      await popup.getByText(storageMessage, { exact: true }).waitFor();
+    }
+    assert.equal(await popup.evaluate(() => globalThis.siteAccessReads.scripting), 0);
+    await popup.locator("#cookiesViewButton").click();
+    await row.click();
+    await popup.locator("#deleteButton").click();
+    await popup.locator("#confirmDialogDeleteButton").click();
+    await popup.locator("#statusMessage").filter({ hasText: `Deleted ${unopenedCookie}.` }).waitFor();
+    assert.equal((await fixture.context.cookies(unopenedUrl)).some(cookie => cookie.name === unopenedCookie), false);
+    assert.equal((await fixture.context.cookies(openUrl)).find(cookie => cookie.name === openCookie)?.value, "open-site-value");
+
+    await popup.locator("#historyViewButton").click();
+    await popup.locator("#historyList li").filter({ hasText: unopenedCookie })
+      .getByRole("button", { name: "Undo this change", exact: true }).click();
+    await popup.locator("#statusMessage").filter({ hasText: "Undid the selected change." }).waitFor();
+    assert.equal((await fixture.context.cookies(unopenedUrl)).find(cookie => cookie.name === unopenedCookie)?.value,
+      "unopened-site-value");
+    await assertUnopened();
+    assert.deepEqual(await getActiveTab(), activeTab, "Cookie deletion and Undo must preserve the active browser tab");
+  } finally {
+    await otherTab.close();
+  }
 }
 
 async function testDialogAndDisable() {
@@ -325,6 +407,7 @@ async function testDialogAndDisable() {
     await reloadForTarget(fixture, popup, urls[2]);
     await waitDialog(popup, false);
     await assertAllData(popup);
+    await assertSitePicker(fixture, popup);
     await popup.close();
     popup = await openSurface(fixture);
     await waitDialog(popup, false);
@@ -363,7 +446,7 @@ async function testDialogAndDisable() {
     await sidebar.screenshot({ path: path.join(artifactDir, "sidepanel-new-site-after-disable.png") });
     assert.deepEqual(fixture.errors, []);
     report.scenarios.push({ name: "dialog-enable-and-settings-disable", passed: true,
-      checks: ["default-off", "separate-confirmation", "first-button-no-authorization", "cancel-escape-backdrop", "secondary-denial-and-retry", "synchronous-native-confirm-click", "existing-per-site-confirmation", "all-three-data-types", "new-http-site", "reopen", "cross-surface-sync", "disable-without-dialog-or-reads", "manual-dialog-still-available", "native-wildcard-revocation", "new-site-blocked", "popup-and-380px-light-dark-layout"] });
+      checks: ["default-off", "separate-confirmation", "first-button-no-authorization", "cancel-escape-backdrop", "secondary-denial-and-retry", "synchronous-native-confirm-click", "existing-per-site-confirmation", "all-three-data-types", "new-http-site", "site-picker-keeps-active-tab", "unopened-domain-cookie-delete-and-undo", "unopened-domain-storage-unavailable", "reopen", "cross-surface-sync", "disable-without-dialog-or-reads", "manual-dialog-still-available", "native-wildcard-revocation", "new-site-blocked", "popup-and-380px-light-dark-layout"] });
     console.log("ok: dialog global access, Cookie/Local/Session on new sites, persistence, cross-surface settings and native permission removal");
   } catch (error) {
     await captureFailure(fixture, "dialog-failure");
@@ -423,7 +506,7 @@ async function testSettingsAndExternalRevocation() {
     await waitAllSitesDialog(popup, false);
     await waitSwitch(popup, true);
     await waitDialog(popup, false);
-    await assertNoReads(popup);
+    await assertNoReads(popup, { allowCookieIndex: true });
     assert.deepEqual(await popup.evaluate(() => globalThis.siteAccessRequests.at(-1)), allOrigins);
     assert.equal(await popup.evaluate(() => globalThis.siteAccessRequestGestures.at(-1)), true,
       "Settings authorization must request native access directly from the second confirmation click");

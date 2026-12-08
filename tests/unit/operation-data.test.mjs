@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { installOperationBrowser } from "../helpers/operation-browser.mjs";
+import { runOperation, undoOperation } from "../../src/shared/operation-client.js";
+import { assertOperationContext, createOperationContext, reloadOperationTarget } from "../../src/shared/operation-context.js";
 import { compareAndSetStorageItem } from "../../src/shared/storage-api.js";
 import {
   createOperationDataAdapter,
@@ -83,6 +85,75 @@ test("Cookie reads select complete domain, path, store, and partition identity",
   const operation = item(expected, { ...expected, value: "after" });
   const read = await createOperationDataAdapter().read(operation, TARGET);
   assert.deepEqual(read, expected);
+});
+
+test("Cookie-only operations verify browser access and store, then undo through a current anchor", async (t) => {
+  const browser = installOperationBrowser(t);
+  let permissionGranted = true;
+  chrome.permissions = {
+    contains({ origins }, callback) {
+      assert.deepEqual(origins, ["http://*/*", "https://*/*"]);
+      callback(permissionGranted);
+    }
+  };
+  const selectedSite = { id: null, url: "https://saved.example.com/", incognito: false, cookieDomain: true, anchorTabId: 1 };
+  const target = createOperationContext(selectedSite, "0");
+  const before = cookie({ domain: "saved.example.com" });
+  browser.cookies.push(before);
+  const operation = { kind: "cookies", before, after: { ...before, value: "after" } };
+  const adapter = createOperationDataAdapter();
+
+  await assert.rejects(assertOperationContext(target), /Site permission/);
+  browser.localData.allSitesAccess = true;
+  permissionGranted = false;
+  await assert.rejects(assertOperationContext(target), /Site permission/);
+  permissionGranted = true;
+  browser.stores[0].tabIds = [2];
+  await assert.rejects(assertOperationContext(target), /cookie store changed/);
+  browser.stores[0].tabIds = [1, 2];
+  browser.tabs.get(1).incognito = true;
+  await assert.rejects(assertOperationContext(target), /browsing modes/);
+  browser.tabs.get(1).incognito = false;
+
+  const parentCookie = cookie({ domain: ".example.com", hostOnly: false });
+  await assert.rejects(adapter.read({ kind: "cookies", before: parentCookie }, target), /outside the target site/);
+  assert.throws(() => normalizeOperationItem({ kind: "localStorage", before: null, after: { key: "flag", value: "value" } }, target), /item type is not supported/);
+  assert.equal(browser.writes.length, 0);
+
+  const written = await runOperation({ target, items: [operation] });
+  assert.equal(written.items[0].state, "applied");
+  assert.deepEqual(written.target, target);
+  assert.equal(browser.cookies[0].value, "after");
+  assert.equal(await reloadOperationTarget(target), false);
+  assert.deepEqual(browser.reloads, []);
+
+  browser.tabs.delete(1);
+  browser.stores[0].tabIds = [2];
+  await assert.rejects(assertOperationContext(target));
+  const currentTarget = createOperationContext({ ...selectedSite, anchorTabId: 2 }, "0");
+  const undone = await undoOperation(written.id, { target: currentTarget });
+  assert.equal(undone.items[0].state, "undone");
+  assert.equal(browser.cookies[0].value, "before");
+});
+
+test("Cookie-only undo rejects a new private session that reuses the Cookie store ID", async (t) => {
+  const browser = installOperationBrowser(t, { tabs: [{ id: 1, url: TARGET.url, incognito: true }] });
+  chrome.permissions = { contains(_details, callback) { callback(true); } };
+  browser.localData.allSitesAccess = true;
+  const selectedSite = { id: null, url: "https://saved.example.com/", incognito: true, cookieDomain: true, anchorTabId: 1 };
+  const target = createOperationContext(selectedSite, "0");
+  const before = cookie({ domain: "saved.example.com" });
+  browser.cookies.push(before);
+  const removed = await runOperation({ target, items: [{ kind: "cookies", before, after: null }] });
+  assert.equal(removed.items[0].state, "applied");
+
+  browser.tabs.delete(1);
+  browser.tabs.set(2, { id: 2, url: TARGET.url, incognito: true });
+  browser.stores[0].tabIds = [2];
+  const currentTarget = createOperationContext({ ...selectedSite, anchorTabId: 2 }, "0");
+  await assert.rejects(undoOperation(removed.id, { target: currentTarget }));
+  assert.deepEqual(browser.cookies, []);
+  assert.equal(browser.writes.length, 1);
 });
 
 test("Cookie comparison includes every mutable attribute and normalizes field ordering", () => {

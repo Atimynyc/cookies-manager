@@ -11,6 +11,18 @@ export function operationItemFromRow(row, after) {
   };
 }
 
+/**
+ * Build one recoverable delete item for every row in the current site's data.
+ * Keeping the rows grouped by kind lets callers preserve the existing read
+ * contract while submitting one cross-view operation to the background queue.
+ */
+export function operationItemsFromSiteDataRows(rowsByKind = {}) {
+  return ["cookies", "localStorage", "sessionStorage"].flatMap((kind) =>
+    (Array.isArray(rowsByKind[kind]) ? rowsByKind[kind] : [])
+      .map((row) => operationItemFromRow(row, null))
+  );
+}
+
 export function operationToBatchResult(job, { undo = false, itemIds = null } = {}) {
   const result = createBatchOperationResult();
   for (const item of job.items) {

@@ -65,9 +65,9 @@ npm run test:acceptance -- --storage-only
 
 ## リリースとドキュメント
 
-現在のバージョン：**0.3.9**。**Chrome 114 以降**が必要です。
+現在のバージョン：**0.3.10**。**Chrome 114 以降**が必要です。
 
-- [v0.3.9 リリースノート](../../docs/release-notes-v0.3.9.md)
+- [v0.3.10 リリースノート](../../docs/release-notes-v0.3.10.md)
 - [ローカライゼーションのメンテナンス](../../docs/localization.md)
 - [サイトデータパッケージのバージョン管理形式](../../docs/site-data-package-v1.md)
 - [Chrome ウェブストアの商品説明とプロモーション画像](../../store-assets/)

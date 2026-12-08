@@ -168,12 +168,20 @@ async function verifySettings(context, popup, site, url) {
   await popup.evaluate(() => { window.__languageSwitchSentinel = "unchanged"; });
   await popup.locator("#settingsButton").click();
   assert.equal(await popup.locator("#settingsButton").getAttribute("aria-expanded"), "true");
+  const reportIssue = popup.locator("#reportIssueLink");
+  const reportBounds = await reportIssue.boundingBox();
+  const themeBounds = await popup.locator("#themeToggle").boundingBox();
+  assert.ok(reportBounds && themeBounds && Math.abs(reportBounds.x - themeBounds.x) < 1
+    && reportBounds.y + reportBounds.height <= themeBounds.y,
+  "The feedback link sits directly above the theme toggle");
   for (const locale of [...UI_LANGUAGES.filter(language => language.value !== "en").map(language => language.value), "en"]) {
     await popup.locator("#languageSelect").selectOption(locale);
     await popup.waitForFunction(language => document.documentElement.lang === language.replaceAll("_", "-"), locale);
     const catalog = JSON.parse(await readFile(path.join(root, "_locales", locale, "messages.json"), "utf8"));
     const text = source => catalog[messageKey(source)].message;
     assert.equal(await popup.locator("#settingsTitle").textContent(), text("Settings"));
+    assert.equal(await reportIssue.getAttribute("aria-label"), text("Report an issue"));
+    assert.equal(await reportIssue.getAttribute("data-tooltip"), text("Report an issue"));
     assert.equal(await popup.locator("#importButton").innerText(), text("Import"));
     assert.equal((await popup.locator("#nameSortLabel").textContent()).trim(), text("Name"));
     assert.equal(await popup.locator("#copyButton").getAttribute("aria-label"), text("Copy value"));
@@ -186,6 +194,9 @@ async function verifySettings(context, popup, site, url) {
     });
     assert.ok(substituted.includes('$1 <b>data</b>'));
   }
+  await reportIssue.hover();
+  assert.equal(await reportIssue.evaluate(link => getComputedStyle(link, "::after").visibility), "visible");
+  assert.equal(await reportIssue.evaluate(link => getComputedStyle(link, "::after").content), '"Report an issue"');
   assert.equal(await popup.locator("#themeSelect").count(), 0);
   assert.equal(await popup.locator("#themeToggle").getAttribute("aria-checked"), "false");
   await popup.locator("#themeToggle").click();
@@ -209,6 +220,7 @@ async function verifySettings(context, popup, site, url) {
   await second.locator("#settingsButton").click();
   assert.equal(await second.locator("#languageSelect").inputValue(), "zh_CN");
   assert.equal(await second.locator("#themeToggle").getAttribute("aria-checked"), "true");
+  assert.equal(await second.locator("#reportIssueLink").getAttribute("aria-label"), "反馈问题");
   await second.locator("#themeToggle").click();
   await popup.waitForFunction(() => document.documentElement.dataset.theme === "light");
   await second.screenshot({ path: path.join(artifacts, "settings-zh-CN-light-popup.png") });
@@ -227,7 +239,7 @@ async function verifySettings(context, popup, site, url) {
   await popup.locator("#languageSelect").selectOption("ja");
   await second.waitForFunction(() => document.documentElement.lang === "ja");
   assert.equal(await second.locator("#profileHelpDialog code").first().innerText(), "userId=42");
-  assert.equal(await second.locator("#profileHelpDialog strong").first().innerText(), JSON.parse(await readFile(path.join(root, "_locales/ja/messages.json"), "utf8"))[messageKey("Save current state")].message);
+  assert.equal(await second.locator("#profileHelpDialog strong").first().innerText(), JSON.parse(await readFile(path.join(root, "_locales/ja/messages.json"), "utf8"))[messageKey("Generate snapshot")].message);
   await second.locator("#profileHelpCloseButton").click();
   await second.locator("#workbenchCloseButton").click();
   await second.locator("#historyViewButton").click();
@@ -248,9 +260,19 @@ async function verifySettings(context, popup, site, url) {
   await popup.locator("#settingsButton").focus();
   await popup.keyboard.press("ArrowDown");
   assert.equal(await popup.locator("#languageSelect").evaluate(element => element === document.activeElement), true);
+  await popup.keyboard.press("Shift+Tab");
+  assert.equal(await reportIssue.evaluate(link => link === document.activeElement), true);
+  assert.equal(await reportIssue.evaluate(link => getComputedStyle(link, "::after").visibility), "visible");
+
+  const formUrl = "https://docs.google.com/forms/d/e/1FAIpQLSdu9K4g34ip_yvG9Pb3GrHM7In1Zw7h80zKJ3jmV5oY07B-vQ/viewform";
+  await context.route(formUrl, route => route.fulfill({ contentType: "text/html", body: "<title>Feedback form fixture</title>" }));
+  const [form] = await Promise.all([context.waitForEvent("page", { timeout: 10000 }), reportIssue.click()]);
+  await form.waitForURL(formUrl);
+  assert.equal(await form.title(), "Feedback form fixture");
+  await form.close();
   await popup.keyboard.press("Escape");
   await second.close();
-  console.log("settings: all manual languages, live drafts, cross-surface preferences, themes, keyboard and nested help passed");
+  console.log("settings: all manual languages, live drafts, cross-surface preferences, themes, keyboard, nested help and feedback link passed");
 }
 
 async function waitForSiteAccess(page) {

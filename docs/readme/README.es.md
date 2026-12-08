@@ -65,9 +65,9 @@ El último comando comprueba la lectura y la modificación de los datos Local St
 
 ## Lanzamiento y documentación
 
-Versión actual: **0.3.9**. Requiere **Chrome 114 o una versión posterior**.
+Versión actual: **0.3.10**. Requiere **Chrome 114 o una versión posterior**.
 
-- [Notas de la versión v0.3.9](../../docs/release-notes-v0.3.9.md)
+- [Notas de la versión v0.3.10](../../docs/release-notes-v0.3.10.md)
 - [Mantenimiento de la localización](../../docs/localization.md)
 - [Formato del paquete de datos del sitio con versiones](../../docs/site-data-package-v1.md)
 - [Descripciones de la tienda e imágenes promocionales de la tienda web Chrome](../../store-assets/)

@@ -21,12 +21,12 @@ Detailed engineering and release notes shared by the localized READMEs. Commands
 - Translation maintenance is documented in [localization.md](localization.md).
 - Acceptance screenshots are written to `.tmp/` by default. Set `ACCEPTANCE_ARTIFACT_DIR` to choose another artifact directory for the full workflow.
 
-## v0.3.9 release preparation
+## v0.3.10 release preparation
 
-- Manifest version is `0.3.9` and the supported Chrome baseline is version 114 or newer.
-- Upload `release/cookie-controller-0.3.9.zip`; package details are in [v0.3.9 release notes](release-notes-v0.3.9.md).
+- Manifest version is `0.3.10` and the supported Chrome baseline is version 114 or newer.
+- Upload `release/cookie-controller-0.3.10.zip`; package details are in [v0.3.10 release notes](release-notes-v0.3.10.md).
 - The upload package contains only `manifest.json`, `assets/`, `src/`, and `_locales/`; release checks exclude tests, scripts, docs, temporary files, and dependencies.
-- Chrome Web Store copy and four 1280×800 feature images are in `store-assets/`.
+- Chrome Web Store screenshots and promotional tiles are in [store-assets/v0.3.10](../store-assets/v0.3.10/).
 - Localized store copy is available in `store-assets/store-listing-{locale}.txt`. The existing feature images use English.
 
 ## v0.3.3 operation reliability

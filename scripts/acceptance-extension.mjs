@@ -77,7 +77,7 @@ try {
     await assertSessionStorageFlow(popup, testPage, runId);
     console.log("storage: native scripting API reads, edits, imports, exports, deletes, and Local Storage undo verified against page data");
   } else if (selectionOnly) {
-    await assertLargeCookieSelectionStaysLocal(popup, context, baseUrl);
+    await assertLargeCookieSelectionStaysLocal(popup, context, testPage, baseUrl);
   } else if (favoritesOnly) {
     await assertFavoriteFlow(popup);
     await assertDetailFavoriteControl(popup);
@@ -117,7 +117,7 @@ try {
     await screenshot(popup, "milestone-4-popup-final.png");
     await assertHistoryPersistsWithSessionSnapshots(popup, context, baseUrl, runId);
     await assertSingleHistoryDetailLayout(popup, runId);
-    await assertLargeCookieSelectionStaysLocal(popup, context, baseUrl);
+    await assertLargeCookieSelectionStaysLocal(popup, context, testPage, baseUrl);
   }
   assert.equal(pageErrors.length, 0, formatPageErrors(pageErrors));
   console.log("extension acceptance ok");
@@ -932,25 +932,44 @@ async function assertStressLayout(popup) {
 async function assertWorkspaceNavigation(popup) {
   assert.equal(await popup.locator("#detailsViewButton").count(), 0);
   assert.equal(await popup.locator(".side-card-nav").count(), 0);
-  assert.equal(await popup.locator(".site-switch > span").count(), 0);
+  assert.equal(await popup.locator(".site-switch > span:not([aria-hidden='true'])").count(), 0);
 
   const layout = await popup.evaluate(() => {
     const search = document.querySelector(".search-field").getBoundingClientRect();
+    const importAction = document.querySelector("#importButton").getBoundingClientRect();
     const history = document.querySelector("#historyViewButton").getBoundingClientRect();
     const refresh = document.querySelector("#refreshControl").getBoundingClientRect();
     const detailPane = document.querySelector(".detail-pane").getBoundingClientRect();
     const detailContent = document.querySelector(".detail-content").getBoundingClientRect();
+    const groupIds = selector => Array.from(document.querySelector(selector).children, child => child.id);
     return {
-      historyBesideSearch: search.right <= history.left + 1 && Math.abs(search.top - history.top) <= 1,
+      searchBesideActions: Math.abs(importAction.left - search.right - 6) <= 1
+        && Math.abs(search.top - importAction.top) <= 1,
+      historyAboveSearch: history.bottom <= search.top,
       refreshAboveSearch: refresh.bottom <= search.top,
+      siteActions: groupIds(".site-data-controls"),
+      extensionActions: groupIds(".extension-controls"),
       siteSwitchDisplay: getComputedStyle(document.querySelector(".site-switch")).display,
       detailUsesFullPane: detailContent.left - detailPane.left <= 2
     };
   });
-  assert.equal(layout.historyBesideSearch, true, JSON.stringify(layout));
+  assert.equal(layout.searchBesideActions, true, JSON.stringify(layout));
+  assert.equal(layout.historyAboveSearch, true, JSON.stringify(layout));
   assert.equal(layout.refreshAboveSearch, true, JSON.stringify(layout));
+  assert.deepEqual(layout.siteActions, ["clearSiteDataButton", "historyViewButton", "profilesButton"]);
+  assert.deepEqual(layout.extensionActions, ["refreshControl", "openSidePanelButton", "settingsControl"]);
+  assert.equal(await popup.locator("#historyViewButton").innerText(), "");
+  assert.equal(await popup.locator("#profilesButton").innerText(), "");
+  assert.equal(await popup.locator("#profilesButton").getAttribute("title"), "Generate snapshots");
   assert.equal(layout.siteSwitchDisplay, "none", JSON.stringify(layout));
   assert.equal(layout.detailUsesFullPane, true, JSON.stringify(layout));
+
+  const searchInput = popup.locator("#searchInput");
+  const searchWidth = (await searchInput.boundingBox()).width;
+  await popup.locator("#importButton").hover();
+  await popup.waitForFunction(width => document.querySelector("#searchInput").getBoundingClientRect().width < width - 1, searchWidth);
+  await popup.locator("#hostLabel").hover();
+  await popup.waitForFunction(width => Math.abs(document.querySelector("#searchInput").getBoundingClientRect().width - width) <= 1, searchWidth);
 
   await popup.locator("#settingsButton").click();
   assert.equal(await popup.locator("#settingsMenu").isHidden(), false);
@@ -1160,7 +1179,7 @@ async function assertTableActionHierarchy(popup) {
     emptyStateElement.hidden = wasHidden;
 
     return {
-      globalActions: ["importButton", "exportButton", "profilesButton"].map((id) => {
+      globalActions: ["importButton", "exportButton"].map((id) => {
         const button = document.querySelector(`#${id}`);
         return {
           hasIcon: Boolean(button.querySelector("svg.icon")),
@@ -1202,8 +1221,7 @@ async function assertTableActionHierarchy(popup) {
 
   assert.deepEqual(result.globalActions, [
     { hasIcon: true, label: "Import", parentClass: "table-global-toolbar", text: "Import" },
-    { hasIcon: true, label: "Export", parentClass: "table-global-toolbar", text: "Export" },
-    { hasIcon: true, label: "Saved States", parentClass: "table-global-toolbar", text: "Saved States" }
+    { hasIcon: true, label: "Export", parentClass: "table-global-toolbar", text: "Export" }
   ]);
   assert.deepEqual(result.batchActions, [
     {
@@ -1236,6 +1254,7 @@ async function assertTableActionHierarchy(popup) {
   await screenshot(popup, "v031-popup-main.png");
 
   const firstRowCheckbox = popup.locator("#cookieTableBody .select-cell input").first();
+  const totalRows = await popup.locator("#cookieTableBody tr").count();
   await firstRowCheckbox.evaluate((checkbox) => {
     checkbox.closest("tr").dataset.selectionRenderMarker = "preserved";
   });
@@ -1245,7 +1264,7 @@ async function assertTableActionHierarchy(popup) {
     "preserved"
   );
   await popup.locator("#batchActions").waitFor({ state: "visible" });
-  assert.equal(await popup.locator("#selectionCount").innerText(), "1 selected");
+  assert.equal(await popup.locator("#selectionCount").innerText(), `1 selected | total ${totalRows}`);
   assert.equal(await popup.locator("#selectionCount").getAttribute("aria-pressed"), "false");
   assert.equal(await popup.locator("#batchEditButton").isEnabled(), true);
   assert.equal(await popup.locator("#batchDeleteButton").isEnabled(), true);
@@ -1280,11 +1299,11 @@ async function assertTableActionHierarchy(popup) {
     "preserved"
   );
   await popup.locator("#batchActions").waitFor({ state: "hidden" });
-  assert.equal(await popup.locator("#selectionCount").innerText(), "0 selected");
+  assert.equal(await popup.locator("#selectionCount").innerText(), `0 selected | total ${totalRows}`);
 
   await firstRowCheckbox.check();
   await popup.locator("#searchInput").fill("__selected_item_is_hidden__");
-  assert.equal(await popup.locator("#selectionCount").innerText(), "1 selected · 1 hidden");
+  assert.equal(await popup.locator("#selectionCount").innerText(), `1 selected · 1 hidden | total ${totalRows}`);
   const searchBeforeSelectedOnly = await popup.locator("#searchInput").inputValue();
   await popup.locator("#selectionCount").click();
   assert.equal(await popup.locator("#selectionCount").getAttribute("aria-pressed"), "true");
@@ -1592,7 +1611,7 @@ async function assertV030WorkbenchFlow(popup, context, page, baseUrl, extensionI
   assert.ok(originalPlainValue);
   await popup.locator("#workbenchCloseButton").click();
   await popup.locator("#profilesButton").click();
-  assert.equal(await popup.locator("#workbenchTitle").innerText(), "Saved States");
+  assert.equal(await popup.locator("#workbenchTitle").innerText(), "Snapshots");
   await assertProfileHelp(popup, "v030-profile-help.png");
   await popup.locator("#newProfileButton").click();
   await assertProfileCreateLayout(popup);
@@ -1641,21 +1660,23 @@ async function assertV030WorkbenchFlow(popup, context, page, baseUrl, extensionI
   assert.match(download.suggestedFilename(), /v030-renamed/);
 
   await context.addCookies([{ url: baseUrl, name: "plain", value: "profile-target-value" }]);
-  await profileItem.getByRole("button", { name: "Apply" }).click();
+  await profileItem.getByRole("button", { name: "Restore", exact: true }).click();
   await popup.locator('#profileVariableInputs input[name="profileValue"]').fill(originalPlainValue);
   await popup.locator("#previewProfileButton").click();
   await popup.locator("#packagePreview").waitFor({ state: "visible" });
   const plainPreview = popup.locator(".preview-item", { hasText: "plain" });
+  assert.equal(await popup.locator("#workbenchTitle").innerText(), "Restore snapshot");
+  assert.equal(await popup.locator("#applyPackageButton").innerText(), "Restore selected items");
   assert.equal(
     await plainPreview.locator(".is-status-modified, .is-status-conflict").count(),
     1
   );
   await popup.locator("#applyPackageButton").click();
-  await popup.waitForFunction(() => document.querySelector("#packageResultTitle")?.textContent === "Import complete");
+  await popup.waitForFunction(() => document.querySelector("#packageResultTitle")?.textContent === "Snapshot restore complete");
   assert.equal((await context.cookies(baseUrl)).find((cookie) => cookie.name === "plain")?.value, originalPlainValue);
 
   await popup.locator("#undoPackageButton").click();
-  await popup.waitForFunction(() => document.querySelector("#packageResultTitle")?.textContent === "Import undone");
+  await popup.waitForFunction(() => document.querySelector("#packageResultTitle")?.textContent === "Restore undone");
   assert.equal((await context.cookies(baseUrl)).find((cookie) => cookie.name === "plain")?.value, "profile-target-value");
 
   await popup.locator("#workbenchCloseButton").click();
@@ -1747,18 +1768,18 @@ async function assertProfileCreateLayout(popup, { allowVerticalScroll = false } 
 
 async function assertProfileHelp(popup, artifactName) {
   const helpButton = popup.locator("#profileHelpButton");
-  assert.equal(await helpButton.getAttribute("aria-label"), "How saved states work");
-  assert.equal(await helpButton.getAttribute("data-tooltip"), "How saved states work");
+  assert.equal(await helpButton.getAttribute("aria-label"), "How snapshots work");
+  assert.equal(await helpButton.getAttribute("data-tooltip"), "How snapshots work");
   await helpButton.click();
 
   const helpDialog = popup.locator("#profileHelpDialog");
   await helpDialog.waitFor({ state: "visible" });
   const helpText = await helpDialog.innerText();
-  assert.match(helpText, /Save the current state/);
-  assert.match(helpText, /Saved states stay in this browser unless you export them/);
+  assert.match(helpText, /Generate snapshot/);
+  assert.match(helpText, /Snapshots stay in this browser unless you export them/);
   assert.match(helpText, /userId=42/);
   assert.match(helpText, /!userId=42/);
-  assert.match(helpText, /does not store/);
+  assert.match(helpText, /omits 42 from the snapshot/);
   assert.match(helpText, /origin mapping/);
   assert.match(helpText, /Preview the changes/);
 
@@ -1802,7 +1823,7 @@ async function assertSidePanelWorkbench(context, activePage, extensionId) {
   await waitForPopupReady(sidePanel, "127.0.0.1");
   assert.equal(await sidePanel.evaluate(() => document.body.dataset.surface), "sidepanel");
   await sidePanel.setViewportSize({ width: 420, height: 800 });
-  assert.equal(await sidePanel.locator(".site-switch").isVisible(), true);
+  assert.equal(await sidePanel.locator(".site-switch").isHidden(), true);
   const narrowMainLayout = await sidePanel.evaluate(() => {
     const rect = (selector) => {
       const value = document.querySelector(selector).getBoundingClientRect();
@@ -2051,6 +2072,7 @@ async function assertEditFlow(popup, context, baseUrl) {
   assert.equal(edited?.value, nextValue);
 
   assert.equal(await popup.locator("#historyCountBadge").isHidden(), false);
+  assert.equal(await popup.locator("#historyCountBadge").textContent(), "");
   await popup.locator("#historyViewButton").click();
   await popup.waitForFunction(() => {
     return document.querySelector("#historyPanel")?.hidden === false &&
@@ -2396,7 +2418,7 @@ async function assertSingleHistoryDetailLayout(popup, seed) {
   await screenshot(popup, "milestone-4-popup-history-detail-single.png");
 }
 
-async function assertLargeCookieSelectionStaysLocal(popup, browserContext, baseUrl) {
+async function assertLargeCookieSelectionStaysLocal(popup, browserContext, testPage, baseUrl) {
   await switchDataView(popup, "cookies");
   await popup.locator("#searchInput").fill("");
   const bulkCookies = Array.from({ length: 140 }, (_, index) => ({
@@ -2409,9 +2431,13 @@ async function assertLargeCookieSelectionStaysLocal(popup, browserContext, baseU
     .filter((cookie) => cookie.name.startsWith("selection_perf_"))
     .length;
 
-  await popup.locator("#refreshButton").click();
+  // Reload the extension surface so site reloads cannot reseed cookies during the DOM identity checks.
+  await testPage.bringToFront();
+  await popup.reload();
+  await waitForPopupReady(popup, new URL(baseUrl).hostname);
   await popup.waitForFunction((count) => {
-    return document.querySelectorAll("#cookieTableBody tr").length >= count;
+    const names = document.querySelectorAll("#cookieTableBody .name-cell-text");
+    return [...names].filter((name) => name.textContent.startsWith("selection_perf_")).length === count;
   }, expectedCount);
 
   const row = popup.locator("#cookieTableBody tr")

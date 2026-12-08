@@ -1,9 +1,26 @@
 import { t } from "./i18n.js";
 import { callChrome } from "./chrome-call.js";
+import { hasAllSitesPermission } from "./cookie-api.js";
+import { getAllSitesAccessIntent } from "./settings-store.js";
 import { parseHttpUrl } from "./url.js";
 
 export function createOperationContext(tab, cookieStoreId = "") {
   const url = parseHttpUrl(tab?.url);
+  if (tab?.cookieDomain === true) {
+    const context = {
+      tabId: tab.id,
+      url: tab.url,
+      origin: url?.origin,
+      cookieStoreId,
+      incognito: tab.incognito,
+      cookieDomain: true,
+      anchorTabId: tab.anchorTabId
+    };
+    if (!isOperationContext(context)) {
+      throw new Error(t("The operation requires a complete verified target."));
+    }
+    return Object.freeze(context);
+  }
   if (!Number.isInteger(tab?.id) || tab.id < 0 || !url) {
     throw new Error(t("Select an http:// or https:// tab before changing site data."));
   }
@@ -22,24 +39,32 @@ export async function assertOperationContext(context) {
     throw new Error(t("The operation target is unavailable. Refresh and try again."));
   }
 
-  const tab = await callChrome("tabs.get", context.tabId);
-  if (parseHttpUrl(tab?.url)?.origin !== context.origin) {
+  const tabId = context.cookieDomain ? context.anchorTabId : context.tabId;
+  const tab = await callChrome("tabs.get", tabId);
+  if (!context.cookieDomain && parseHttpUrl(tab?.url)?.origin !== context.origin) {
     throw new Error(t("The target tab changed sites. Refresh and try again."));
   }
-  if (Boolean(tab.incognito) !== context.incognito) {
+  if (!tab || Boolean(tab.incognito) !== context.incognito) {
     throw new Error(t("The target tab changed browsing modes. Refresh and try again."));
   }
   if (context.cookieStoreId) {
     const stores = await callChrome("cookies.getAllCookieStores");
-    const store = stores.find((item) => item.tabIds?.includes(context.tabId));
+    const store = stores.find((item) => item.tabIds?.includes(tabId));
     if (store?.id !== context.cookieStoreId) {
       throw new Error(t("The target cookie store changed. Refresh and try again."));
+    }
+  }
+  if (context.cookieDomain) {
+    const intent = await getAllSitesAccessIntent();
+    if (!intent.enabled || !(await hasAllSitesPermission())) {
+      throw new Error(t("Site permission is required for this page."));
     }
   }
   return context;
 }
 
 export async function reloadOperationTarget(context) {
+  if (context?.cookieDomain) return false;
   try {
     await assertOperationContext(context);
     await callChrome("tabs.reload", context.tabId);
@@ -74,25 +99,31 @@ export function getUndoUnavailableReason(snapshot, tab, cookieStoreId = "") {
     const cookie = snapshot.raw;
     const hostname = parseHttpUrl(target.url).hostname;
     const domain = cookie?.domain?.replace(/^\./, "");
-    const validDomain = domain && (hostname === domain || (!cookie.hostOnly && hostname.endsWith(`.${domain}`)));
+    const exactDomain = target.cookieDomain || tab?.cookieDomain;
+    const validDomain = domain && (hostname === domain
+      || (!exactDomain && !cookie.hostOnly && hostname.endsWith(`.${domain}`)));
     if (!target.cookieStoreId || cookie?.storeId !== target.cookieStoreId || !validDomain || !cookie.path?.startsWith("/")) {
       return t("This change has incomplete cookie target information and cannot be undone.");
     }
     if (cookieStoreId !== target.cookieStoreId) {
       return t("Switch to the original cookie store before undoing this change.");
     }
-  } else if (!["local", "session"].includes(snapshot.storageType) || snapshot.raw?.origin !== target.origin) {
+  } else if (target.cookieDomain || tab?.cookieDomain || !["local", "session"].includes(snapshot.storageType)
+      || snapshot.raw?.origin !== target.origin) {
     return t("This change has incomplete storage target information and cannot be undone.");
   }
   return "";
 }
 
 function isOperationContext(context) {
-  return Boolean(
-    context &&
-    Number.isInteger(context.tabId) && context.tabId >= 0 &&
-    typeof context.incognito === "boolean" &&
-    typeof context.cookieStoreId === "string" &&
-    context.origin && parseHttpUrl(context.url)?.origin === context.origin
-  );
+  const url = parseHttpUrl(context?.url);
+  if (!url || url.origin !== context.origin || typeof context.incognito !== "boolean"
+      || typeof context.cookieStoreId !== "string") {
+    return false;
+  }
+  if (context.cookieDomain === true) {
+    return context.tabId === null && Number.isInteger(context.anchorTabId) && context.anchorTabId >= 0
+      && Boolean(context.cookieStoreId) && context.url === `https://${url.host}/`;
+  }
+  return Number.isInteger(context.tabId) && context.tabId >= 0;
 }
