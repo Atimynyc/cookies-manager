@@ -51,16 +51,20 @@ import {
   VALUE_TOOL_DEFINITIONS
 } from "./popup-config.js";
 import {
+  mergeCookieRows,
   readAllSiteDataRows,
   readSiteDataRows,
   toTargetTab
 } from "./popup-data-service.js";
 import { cancelDialogFromBackdrop, createDialogController } from "./popup-dialogs.js";
-import { createClipboardFeedback, createStatusController, writeClipboard } from "./popup-feedback.js";
+import { createClipboardFeedback, createStatusController, showClearFeedback, writeClipboard } from "./popup-feedback.js";
+import { playMotion } from "./popup-motion.js";
+import { animateFilterRows, animateRefresh, animateViewChange, captureFilterRows, showUndoFeedback } from "./popup-table-motion.js";
 import { renderDataTable } from "./popup-table-view.js";
 import { createHistoryView } from "./popup-history-view.js";
 import { createPopupHistoryController } from "./popup-history-controller.js";
 import { createPopupItemActionsController } from "./popup-item-actions-controller.js";
+import { createPopupWorkbenchController } from "./popup-workbench-controller.js";
 import { createEditorDraftStore, getEditorDraftKey, getEditorRowSignature } from "./popup-editor-drafts.js";
 import { createOperationsView } from "./popup-operations-view.js";
 
@@ -109,8 +113,6 @@ const VALUE_WORKSPACE_FOOTER_HEIGHT = 34;
 const VALUE_WORKSPACE_MAX_HEIGHT = 360;
 
 let lastViewedSavePromise = Promise.resolve();
-let workbenchPromise = null;
-let workbenchOpening = false;
 let selectedCopyMode = "value";
 let renderedEditor = null;
 const editorDrafts = createEditorDraftStore();
@@ -121,6 +123,9 @@ const elements = {
   siteIcon: document.querySelector("#siteIcon"),
   dataViewButtons: Array.from(document.querySelectorAll(".data-switch button[data-view]")),
   searchInput: document.querySelector("#searchInput"),
+  searchCount: document.querySelector("#searchCount"),
+  tableWrap: document.querySelector(".table-wrap"),
+  refreshScan: document.querySelector(".refresh-scan"),
   refreshControl: document.querySelector("#refreshControl"),
   refreshButton: document.querySelector("#refreshButton"),
   openSidePanelButton: document.querySelector("#openSidePanelButton"),
@@ -218,10 +223,7 @@ const elements = {
   historyDetailNote: document.querySelector("#historyDetailNote")
 };
 
-const popupParams = new URLSearchParams(location.search);
-const surface = popupParams.get("surface") === "sidepanel" ? "sidepanel" : "popup";
-document.documentElement.dataset.surface = surface;
-document.body.dataset.surface = surface;
+const surface = document.body.dataset.surface;
 
 const dialogController = createDialogController(elements);
 const requestDeleteConfirmation = dialogController.requestConfirmation;
@@ -245,6 +247,7 @@ const siteController = createSiteController({
     setActiveTabIncognito: (incognito) => globalThis.cookieControllerTheme?.setActiveTabIncognito(incognito),
     setBusy,
     setLoading,
+    applyCookieChanges,
     showRows: showSiteRows,
     showStatus,
     showUnavailableStorage
@@ -271,6 +274,11 @@ function renderHistory() {
 }
 historyController = createPopupHistoryController({
   state,
+  onUndone(changeId, item, target) {
+    if (target.tabId !== state.tab?.id || target.url !== state.tab.url) return;
+    const entry = [...elements.historyList.children].find(row => row.dataset.changeId === changeId);
+    showUndoFeedback(elements.cookieTableBody, [item], entry);
+  },
   getCurrentView,
   getHistoryItemKind,
   rememberCurrentSelection,
@@ -313,17 +321,38 @@ const itemActions = createPopupItemActionsController({
   resetCopyFeedback
 });
 
+const workbenchController = createPopupWorkbenchController({
+  dialog: elements.workbenchDialog,
+  site: {
+    get tab() { return state.tab; },
+    get cookieStoreId() { return state.cookieStoreId; },
+    get dataView() { return state.dataView; },
+    get rows() { return state.rows; },
+    get selectedIds() { return state.selectedIds; },
+    get autoRefreshPage() { return state.autoRefreshPage; }
+  },
+  getCurrentView,
+  getRowLocation,
+  getSelectedRows,
+  refreshData,
+  suppressCookieWatcher,
+  showStatus,
+  requestDeleteConfirmation,
+  requestTextInput,
+  importQuickEntries,
+  updateExportSelection
+});
 const operationsView = createOperationsView({
+  tableBody: elements.cookieTableBody,
   state, clearHistoryDetail, renderHistory, loadRecentChanges: historyController.loadRecentChanges, refreshData,
   setBusy, showStatus, requestDeleteConfirmation
 });
 const refreshOverlayScrollbars = initializeOverlayScrollbars();
 
-document.addEventListener("DOMContentLoaded", initialize);
-
-async function initialize() {
+export async function initializePopup() {
   await initializeI18n();
   localizeDocument();
+  performance.mark("popup:locale");
   measureGlobalActionLabels();
   void document.fonts.ready.then(measureGlobalActionLabels);
   bindEvents();
@@ -335,17 +364,21 @@ async function initialize() {
     siteController.showAllSitesAccessDialog({ source: "settings" });
   }, onSiteAccessChanged: siteController.refreshSiteAccess,
   onSiteAccessRequestStateChange: siteController.handleSettingsPermissionRequest });
+  if (globalThis.cookieControllerSettingsReady) {
+    queueMicrotask(globalThis.cookieControllerSettingsReady);
+  }
   onLanguageChanged(renderLanguage);
   operationsView.initialize();
 
-  const historyPromise = historyController.loadRecentChanges();
+  void historyController.loadRecentChanges();
   await Promise.all([
     loadPreferences(),
     loadFavoriteSiteDataIds()
   ]);
-  await refreshData();
-  await historyPromise;
+  performance.mark("popup:preferences");
+  document.querySelector(".app-shell").setAttribute("aria-busy", "false");
   siteController.startCookieWatcher();
+  await refreshData();
   startFavoriteWatcher();
 }
 
@@ -365,7 +398,7 @@ function renderLanguage() {
   updateRefreshControlState();
   updateCopyControl();
   updateValueToolControl();
-  if (workbenchPromise) void workbenchPromise.then(workbench => workbench.localize());
+  void workbenchController.localize();
 }
 
 async function loadPreferences() {
@@ -410,7 +443,10 @@ function bindEvents() {
   for (const button of elements.dataViewButtons) {
     button.addEventListener("click", () => setDataView(button.dataset.view));
   }
-  elements.refreshButton.addEventListener("click", () => void siteController.reloadCurrentPage());
+  elements.refreshButton.addEventListener("click", () => {
+    animateRefresh(elements.refreshButton, elements.refreshScan);
+    void siteController.reloadCurrentPage();
+  });
   elements.openSidePanelButton.addEventListener("click", siteController.openCurrentSidePanel);
   siteController.bindEvents();
   elements.closeStatusButton.addEventListener("click", clearStatus);
@@ -420,9 +456,30 @@ function bindEvents() {
   elements.batchEditButton.addEventListener("click", itemActions.batchEditSelected);
   elements.batchDeleteButton.addEventListener("click", itemActions.batchDeleteSelected);
   elements.clearSiteDataButton.addEventListener("click", () => void clearCurrentSiteData());
-  elements.exportButton.addEventListener("click", () => void openWorkbench("export"));
-  elements.importButton.addEventListener("click", () => void openWorkbench("import"));
-  elements.profilesButton.addEventListener("click", () => void openWorkbench("profiles"));
+  elements.exportButton.addEventListener("click", () => void workbenchController.open("export"));
+  elements.importButton.addEventListener("click", () => void workbenchController.open("import"));
+  function playSnapshotShutter() {
+    playMotion(elements.profilesButton.querySelector(".lucide-camera"), "snapshot-shutter", [
+      { transform: "scale(1)" },
+      { transform: "scale(.8)", offset: .4 },
+      { transform: "scale(1)" }
+    ], { duration: 140 });
+    playMotion(elements.profilesButton, "snapshot-flash", [
+      { backgroundColor: "color-mix(in srgb, var(--primary) 22%, var(--panel))", offset: .25 }
+    ]);
+  }
+  elements.profilesButton.addEventListener("pointerdown", (event) => {
+    if (event.isPrimary && event.button === 0 && !elements.profilesButton.disabled) playSnapshotShutter();
+  });
+  elements.profilesButton.addEventListener("click", (event) => {
+    if (event.detail === 0) playSnapshotShutter();
+    void workbenchController.open("profiles");
+  });
+  document.querySelector("#clearSearchButton").addEventListener("click", () => {
+    elements.searchInput.value = "";
+    elements.searchInput.focus();
+    elements.searchInput.dispatchEvent(new Event("input", { bubbles: true }));
+  });
   elements.searchInput.addEventListener("input", () => {
     const query = elements.searchInput.value.trim().toLowerCase();
     if (state.selectedOnly) {
@@ -430,7 +487,7 @@ function bindEvents() {
     } else {
       state.searchQuery = query;
     }
-    renderTable();
+    renderTable({ filter: true });
   });
   elements.autoRefreshToggle.addEventListener("change", async () => {
     state.autoRefreshPage = elements.autoRefreshToggle.checked;
@@ -680,7 +737,14 @@ function resetTargetRows() {
   renderSelectedItem();
 }
 
-function showSiteRows(rows, emptyMessage, { clearSelection = false, reconcileSelection = false } = {}) {
+function applyCookieChanges(changes) {
+  const rows = mergeCookieRows(state.rows, changes);
+  if (rows === state.rows) return;
+  showSiteRows(rows, getCurrentView().emptyMessage, { reconcileSelection: true, incremental: true });
+}
+
+function showSiteRows(rows, emptyMessage, { clearSelection = false, reconcileSelection = false, incremental = false } = {}) {
+  const previousSelection = getSelectedRow();
   state.rows = rows;
   state.emptyMessage = emptyMessage;
   if (clearSelection) state.selectedId = "";
@@ -691,8 +755,8 @@ function showSiteRows(rows, emptyMessage, { clearSelection = false, reconcileSel
     }
     pruneSelectedIds();
   }
-  renderTable();
-  renderSelectedItem();
+  renderTable({ incremental });
+  if (!incremental || previousSelection !== getSelectedRow()) renderSelectedItem();
 }
 
 function showUnavailableStorage(message) {
@@ -760,6 +824,11 @@ async function setDataView(view) {
   }
 
   rememberEditorDraft();
+  animateViewChange(
+    elements.dataViewButtons.find(button => button.dataset.view === state.dataView),
+    elements.dataViewButtons.find(button => button.dataset.view === view),
+    [elements.tableWrap, elements.detailsView]
+  );
   state.dataView = view;
   state.rows = [];
   state.selectedId = state.rememberedSelectedIds[view] || "";
@@ -775,72 +844,6 @@ async function setDataView(view) {
   renderHistory();
   persistLastViewedSiteData();
   await refreshData();
-}
-
-async function getWorkbench() {
-  if (!workbenchPromise) {
-    workbenchPromise = Promise.all([
-      import("./popup-workbench.js"),
-      import("./popup-site-data-controller.js"),
-      import("./popup-downloads.js")
-    ]).then(([
-      { createSiteDataWorkbench },
-      { createPopupSiteDataController },
-      { saveJsonFile, saveTextFile }
-    ]) => {
-      const siteDataController = createPopupSiteDataController({
-        state,
-        getSelectedRows,
-        refreshData,
-        suppressCookieWatcher,
-        showStatus,
-        requestDeleteConfirmation,
-        requestTextInput
-      });
-
-      return createSiteDataWorkbench({
-        dialog: elements.workbenchDialog,
-        getContext: getWorkbenchContext,
-        onPreview: siteDataController.previewPackage,
-        onApply: siteDataController.applyPackage,
-        onUndo: siteDataController.undoLatestBatch,
-        onQuickImport: importQuickEntries,
-        onBuildPackage: siteDataController.buildExportForScope,
-        onExportSelectionChange: updateExportSelection,
-        onCopy: writeClipboard,
-        onSaveJson: saveJsonFile,
-        onSaveText: saveTextFile,
-        onLoadProfiles: siteDataController.getProfiles,
-        onCreateProfile: siteDataController.createProfileFromCurrentSite,
-        onRenameProfile: siteDataController.renameSavedProfile,
-        onDuplicateProfile: siteDataController.duplicateSavedProfile,
-        onDeleteProfile: siteDataController.deleteSavedProfile,
-        onExportProfile: siteDataController.exportSavedProfile,
-        onResolveProfile: siteDataController.resolveProfileVariables
-      });
-    }).catch((error) => {
-      workbenchPromise = null;
-      throw error;
-    });
-  }
-
-  return workbenchPromise;
-}
-
-async function openWorkbench(view) {
-  if (workbenchOpening) {
-    return;
-  }
-
-  workbenchOpening = true;
-  try {
-    const workbench = await getWorkbench();
-    await workbench.open(view);
-  } catch (error) {
-    showStatus(error?.message || t("Failed to open site data tools."), "error");
-  } finally {
-    workbenchOpening = false;
-  }
 }
 
 async function clearCurrentSiteData() {
@@ -908,6 +911,9 @@ async function clearCurrentSiteData() {
     await refreshData();
     const resultCounts = getBatchOperationCounts(result);
     if (state.autoRefreshPage && resultCounts.success > 0) await reloadOperationTarget(target);
+    if (resultCounts.success === items.length && !resultCounts.failed && !resultCounts.skipped) {
+      showClearFeedback(elements.clearSiteDataButton);
+    }
     showStatus(
       resultCounts.failed === 0
         ? t`Cleared ${resultCounts.success} site data items.`
@@ -919,25 +925,6 @@ async function clearCurrentSiteData() {
   } finally {
     setBusy(false);
   }
-}
-
-function getWorkbenchContext() {
-  return {
-    targetUrl: state.tab?.url || "",
-    targetLabel: state.tab?.url ? `${getDisplayHost(state.tab.url)} · ${getCurrentView().title}` : t("No supported target"),
-    currentViewLabel: getCurrentView().title,
-    currentKind: state.dataView,
-    currentCount: state.rows.length,
-    selectedCount: state.selectedIds.size,
-    selectedIds: [...state.selectedIds],
-    currentRows: state.rows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      location: getRowLocation(row),
-      kind: state.dataView
-    })),
-    cookieStoreId: state.cookieStoreId
-  };
 }
 
 function updateExportSelection(ids) {
@@ -989,6 +976,7 @@ async function importQuickEntries(input) {
     }
 
     showImportStatus(pairs, result);
+    return result;
   } catch (error) {
     showStatus(error?.message || t`Failed to import ${getCurrentView().singular}.`, "error");
     throw error;
@@ -1301,10 +1289,15 @@ function initializeColumnResizers() {
   });
 }
 
+function currentColumnWidth(handle, index) {
+  // The pinned name column can be narrower than its preference in a small panel.
+  return index === 0 ? handle.closest("th").offsetWidth : state.columnWidths[index];
+}
+
 function startColumnResize(event, index) {
   event.preventDefault();
   const startX = event.clientX;
-  const startWidth = state.columnWidths[index];
+  const startWidth = currentColumnWidth(event.currentTarget, index);
 
   const onPointerMove = (moveEvent) => {
     const nextWidth = clampColumnWidth(startWidth + moveEvent.clientX - startX, index);
@@ -1326,11 +1319,12 @@ function startColumnResize(event, index) {
 }
 
 async function resizeColumnWithKeyboard(event, index) {
+  const width = currentColumnWidth(event.currentTarget, index);
   const directions = {
     ArrowLeft: -12,
     ArrowRight: 12,
-    Home: MIN_COLUMN_WIDTHS[index] - state.columnWidths[index],
-    End: DEFAULT_COLUMN_WIDTHS[index] - state.columnWidths[index]
+    Home: MIN_COLUMN_WIDTHS[index] - width,
+    End: DEFAULT_COLUMN_WIDTHS[index] - width
   };
 
   if (!(event.key in directions)) {
@@ -1338,7 +1332,7 @@ async function resizeColumnWithKeyboard(event, index) {
   }
 
   event.preventDefault();
-  state.columnWidths[index] = clampColumnWidth(state.columnWidths[index] + directions[event.key], index);
+  state.columnWidths[index] = clampColumnWidth(width + directions[event.key], index);
   applyColumnWidths();
   await savePreferences({
     columnWidths: state.columnWidths,
@@ -1367,15 +1361,18 @@ function renderSiteIcon(tab) {
   elements.siteIcon.src = safeFaviconUrl;
 }
 
-function renderTable() {
+function renderTable({ filter = false, incremental = false } = {}) {
   if (state.selectedOnly && state.selectedIds.size === 0) {
     resetSelectedOnly();
   }
   const visibleRows = getVisibleRows();
+  if (!incremental) elements.tableWrap.parentElement.querySelector(".filter-exit")?.remove();
+  const previous = filter ? captureFilterRows(elements.cookieTableBody) : null;
   const favoriteIds = new Set(visibleRows
     .filter((row) => isFavorite(row.id))
     .map((row) => row.id));
   renderDataTable({
+    incremental,
     tableBody: elements.cookieTableBody,
     rows: visibleRows,
     selectedId: state.selectedId,
@@ -1384,14 +1381,27 @@ function renderTable() {
     onSelect: selectItem,
     onToggle: toggleRowSelection
   });
-  elements.emptyState.textContent = state.emptyMessage;
+  const searching = Boolean(state.selectedOnly ? state.selectedSearchQuery : state.searchQuery);
+  const count = String(visibleRows.length);
+  const countChanged = elements.searchCount.hidden || elements.searchCount.textContent !== count;
+  elements.searchCount.hidden = !searching;
+  elements.searchCount.textContent = count;
+  elements.emptyState.textContent = searching && state.rows.length ? t("No items in the current view") : state.emptyMessage;
   const needsSiteAccess = Boolean(state.tab?.url && isSupportedPageUrl(state.tab.url))
     && !siteController.canAccessSite;
   elements.emptyState.hidden = state.loading || needsSiteAccess || visibleRows.length > 0;
   elements.siteAccessState.hidden = state.loading || !needsSiteAccess;
-  renderHeader(state.tab);
-  updateActionAvailability();
+  if (!incremental) {
+    renderHeader(state.tab);
+    updateActionAvailability();
+  }
   updateSelectionSummary(visibleRows);
+  if (filter) {
+    animateFilterRows(elements.cookieTableBody, previous, visibleRows, elements.emptyState);
+    if (searching && countChanged) {
+      playMotion(elements.searchCount, "filter-count", { opacity: [.35, 1] }, { duration: 130 });
+    }
+  }
 }
 
 function getVisibleRows() {
@@ -1538,7 +1548,7 @@ function toggleRowSelection(id, selected, rowElement) {
   }
 
   if (state.selectedOnly || !rowElement?.isConnected || rowElement.dataset.itemId !== id) {
-    renderTable();
+    renderTable({ filter: state.selectedOnly });
     return;
   }
 
@@ -1555,7 +1565,7 @@ function toggleSelectedOnly() {
   state.selectedSearchQuery = "";
   elements.searchInput.value = state.selectedOnly ? "" : state.searchQuery;
   renderViewChrome();
-  renderTable();
+  renderTable({ filter: true });
 }
 
 function resetSelectedOnly() {

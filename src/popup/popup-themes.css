@@ -8,6 +8,7 @@
   --line-soft: #edf0f5;
   --text: #182033;
   --muted: #647084;
+  --selection-index-muted: #94a0b1;
   --primary: #1267d6;
   --primary-strong: #0d56b8;
   --primary-soft: #e7f0ff;
@@ -87,6 +88,7 @@
   --line-soft: #35363a;
   --text: #e8eaed;
   --muted: #9aa0a6;
+  --selection-index-muted: #858c94;
   --primary: #8ab4f8;
   --primary-strong: #aecbfa;
   --primary-soft: #394457;

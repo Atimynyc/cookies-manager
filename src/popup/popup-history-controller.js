@@ -8,7 +8,7 @@ import { createOperationContext, getUndoUnavailableReason, reloadOperationTarget
 export function createPopupHistoryController({
   state, getCurrentView, getHistoryItemKind, rememberCurrentSelection,
   clearHistoryDetail, renderHistory, refreshData, suppressCookieWatcher,
-  setBusy, showStatus, clearStatus
+  setBusy, showStatus, clearStatus, onUndone
 }) {
   let loadSequence = 0;
 
@@ -50,6 +50,7 @@ export function createPopupHistoryController({
     setBusy(true);
     clearStatus();
     suppressCookieWatcher();
+    let undone;
     try {
       const job = await undoOperation(snapshot.operationId, { target, itemIds: [snapshot.operationItemId] });
       const item = job.items.find((entry) => entry.id === snapshot.operationItemId);
@@ -62,11 +63,13 @@ export function createPopupHistoryController({
       await refreshData();
       if (state.autoRefreshPage) await reloadOperationTarget(target);
       showStatus(t("Undid the selected change."), "success");
+      undone = item;
     } catch (error) {
       showStatus(error?.message || t("Failed to undo change."), "error");
     } finally {
       setBusy(false);
     }
+    if (undone) onUndone?.(changeId, undone, target);
   }
 
   async function clearHistory() {

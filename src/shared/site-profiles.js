@@ -1,5 +1,5 @@
 import { t } from "./i18n.js";
-import { parseSiteDataPackage } from "./site-data-package.js";
+import { normalizeSiteDataPackage } from "./site-data-package.js";
 import { IMPORT_CONFLICT_STRATEGIES } from "./site-data-import.js";
 
 const VARIABLE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -17,7 +17,7 @@ export function createSiteProfile({
   defaultConflictStrategy = "overwrite",
   variables = []
 } = {}) {
-  const normalizedPackage = parseSiteDataPackage(dataPackage);
+  const normalizedPackage = normalizeSiteDataPackage(dataPackage);
   const normalizedVariables = normalizeVariableCaptures(variables);
   const packageWithVariables = replaceCapturedValues(normalizedPackage, normalizedVariables);
   const sourceOrigin = normalizedPackage.source.origin;
@@ -45,7 +45,7 @@ export function normalizeSiteProfile(value) {
   if (!name) {
     throw new TypeError(t("Snapshot name is required."));
   }
-  const dataPackage = parseSiteDataPackage(value.dataPackage);
+  const dataPackage = normalizeSiteDataPackage(value.dataPackage);
   const variables = normalizeStoredVariables(value.variables);
   const strategy = IMPORT_CONFLICT_STRATEGIES.has(value.defaultConflictStrategy)
     ? value.defaultConflictStrategy
@@ -102,7 +102,7 @@ export function resolveSiteProfileVariables(profileValue, inputs = {}) {
   if (unresolved.length > 0) {
     throw new TypeError(t`Missing snapshot variables: ${unresolved.join(", ")}.`);
   }
-  return parseSiteDataPackage(resolved);
+  return normalizeSiteDataPackage(resolved);
 }
 
 export function parseVariableCaptures(text) {

@@ -49,6 +49,19 @@
 - 未知字段会被忽略，不会写入规范化结果。
 - JSON、版本或字段校验失败时不返回部分数据，也不执行任何 Chrome 写入 API。
 
+## 外部导入限制
+
+以下上限允许等于边界，不会截断数据。超限时整包拒绝，修改输入后可以重新预览。
+
+| 范围 | 上限 | 错误码 |
+|---|---|---|
+| 选择或拖放的文件（含共用入口的 Netscape 文件）、粘贴的 JSON 文本 | 5 MiB（5,242,880 字节） | `IMPORT_TOO_LARGE` |
+| JSON 中三类数据数组的条目总数，不信任顶层 `count` | 2,000 条 | `IMPORT_TOO_MANY_ITEMS` |
+| 每条 Cookie 或 Storage 的 `value` | 1,048,576 个 UTF-16 代码单元 | `IMPORT_FIELD_TOO_LONG` |
+| 键名、域、路径、来源 URL、分区站点等其余协议字符串 | 4,096 个 UTF-16 代码单元 | `IMPORT_FIELD_TOO_LONG` |
+
+文件按原始字节数在读取前检查；JSON 文本按 UTF-8 字节数在解析前检查，包含空白字符。字段长度按解析后 JavaScript 字符串的 `length` 计算，错误提示包含位置而不包含字段值。导出和已有快照的读取、恢复不使用这些外部导入上限。大包可分批导出再导入；能预览不保证浏览器的操作日志配额足够写入。
+
 扩展界面复制或保存 JSON 时，会在标准 v1 数据包顶层附加以下兼容元数据：
 
 - `url`：当前管理目标的完整 URL。
@@ -73,6 +86,7 @@ Cookie 的 `partitionKey` 不存在时使用空值；Storage 的 `type` 为 `loc
 
 - `createSiteDataPackage`：创建并规范化 v1 数据包。
 - `parseSiteDataPackage`：解析字符串或对象，失败时抛出 `SiteDataPackageError`。
+- `normalizeSiteDataPackage`：仅对内部数据包和已保存快照做 v1 协议校验，不作为外部 JSON 入口。
 - `tryParseSiteDataPackage`：返回 `{ success, data, error }`，便于导入预览流程无副作用处理错误。
 - `serializeCookie` / `serializeStorageItem`：生成协议数据项。
 - `classifySiteDataItem`：将项目分类为 `new`、`same` 或 `conflict`。

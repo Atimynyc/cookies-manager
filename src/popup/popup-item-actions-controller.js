@@ -3,6 +3,7 @@ import { runOperation } from "../shared/operation-client.js";
 import { assertOperationSucceeded, operationItemFromRow, operationToBatchResult } from "../shared/operation-presentation.js";
 import { getBatchOperationCounts } from "../shared/operation-result.js";
 import { assertOperationContext, createOperationContext, reloadOperationTarget } from "../shared/operation-context.js";
+import { animateDeletedRows } from "./popup-table-motion.js";
 
 export function createPopupItemActionsController({
   state,
@@ -117,7 +118,7 @@ export function createPopupItemActionsController({
         target, label: t`Delete ${row.name}`, source: "delete",
         items: [operationItemFromRow(row, null)]
       }));
-      await loadRecentChanges();
+      await Promise.all([loadRecentChanges(), animateDeletedRows(elements.cookieTableBody, [row.id])]);
       discardEditorDraft(row, target);
       state.selectedId = "";
       rememberCurrentSelection();
@@ -207,7 +208,10 @@ export function createPopupItemActionsController({
       for (const entry of result.success) {
         discardEditorDraft(selectedRows.find((row) => row.id === entry.itemId), target);
       }
-      await loadRecentChanges();
+      await Promise.all([
+        loadRecentChanges(),
+        animateDeletedRows(elements.cookieTableBody, result.success.map(entry => entry.itemId))
+      ]);
       state.selectedId = "";
       rememberCurrentSelection();
       state.selectedIds = new Set(result.failed.map((entry) => entry.itemId));

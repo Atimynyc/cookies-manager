@@ -303,6 +303,7 @@ test("history undo sends the selected operation item ID without undoing its batc
   assert.equal(browser.local.getItem("first"), "after");
   assert.equal(browser.local.getItem("second"), "before");
   assert.equal(browser.writes.length, 1);
+  assert.deepEqual(state.recentChanges.filter(change => change.undone).map(change => change.itemId), [rows[1].id]);
   assert.equal(statuses.at(-1).type, "success");
 });
 
@@ -317,6 +318,7 @@ test("history undo retains a conflicting snapshot and reports the preserved late
   assert.equal(browser.local.getItem("setting"), "later");
   assert.equal(browser.writes.length, 0);
   assert.equal(state.undoSnapshots.has(changeId), true);
+  assert.equal(state.recentChanges.some(change => change.undone), false);
   assert.match(statuses.at(-1).message, /changed after.*prepared/);
   assert.equal(statuses.at(-1).type, "error");
 });

@@ -63,9 +63,10 @@ export const DATA_VIEWS = {
   }
 };
 
-export const COLUMN_WIDTHS_VERSION = 2;
-export const DEFAULT_COLUMN_WIDTHS = [150, 190, 130, 84, 116, 92, 58];
+export const COLUMN_WIDTHS_VERSION = 3;
+export const DEFAULT_COLUMN_WIDTHS = [128.5, 207.5, 130, 84, 116, 92, 58];
 export const MIN_COLUMN_WIDTHS = [96, 130, 104, 64, 102, 76, 54];
+const PREVIOUS_DEFAULT_COLUMN_WIDTHS = [150, 190, 130, 84, 116, 92, 58];
 export const COLUMN_CSS_VARS = [
   "--cookie-col-name",
   "--cookie-col-value",
@@ -96,7 +97,11 @@ export function normalizeColumnWidths(widths) {
 
 export function migrateColumnWidths(widths, version) {
   const normalized = normalizeColumnWidths(widths);
-  if (!Array.isArray(widths) || Number(version) >= COLUMN_WIDTHS_VERSION) {
+  if (Array.isArray(widths) && Number(version) < COLUMN_WIDTHS_VERSION
+      && PREVIOUS_DEFAULT_COLUMN_WIDTHS.every((width, index) => Number(widths[index]) === width)) {
+    return [...DEFAULT_COLUMN_WIDTHS];
+  }
+  if (!Array.isArray(widths) || Number(version) >= COLUMN_WIDTHS_VERSION || Number(version) >= 2) {
     return normalized;
   }
 

@@ -34,7 +34,15 @@ function setupScrollbars(target) {
   const resizeObserver = new ResizeObserver(scheduleUpdate);
   resizeObserver.observe(target);
   for (const child of target.children) resizeObserver.observe(child);
-  target.addEventListener("scroll", scheduleUpdate, { passive: true });
+  const autoHide = target.classList.contains("table-wrap");
+  let hideTimer;
+  target.addEventListener("scroll", () => {
+    scheduleUpdate();
+    if (!autoHide) return;
+    target.classList.add("is-scrolling");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => target.classList.remove("is-scrolling"), 650);
+  }, { passive: true });
   target.addEventListener("input", scheduleUpdate);
   scheduleUpdate();
   return scheduleUpdate;

@@ -36,7 +36,11 @@ try {
   const worker = context.serviceWorkers()[0] || await context.waitForEvent("serviceworker");
   const extensionId = new URL(worker.url()).host;
   const pageA = await context.newPage();
-  await pageA.goto(`${originA}/?seed=v032`);
+  await pageA.goto(`${originA}/live/?seed=v032`);
+  await pageA.evaluate(() => {
+    document.cookie = "live_cookie=root; Path=/";
+    document.cookie = "live_cookie=000; Path=/live";
+  });
   const expires = Math.floor(Date.now() / 1000) + 86400;
   await context.addCookies([
     { url: originA, name: "draft_cookie", value: "baseline", expires },
@@ -44,6 +48,8 @@ try {
   ]);
   popup = await openExtensionPage(extensionId, pageA);
   await enableSitePicker(popup);
+  await assertLiveCookieUpdates(pageA);
+  console.log("ok: live Cookie updates preserve unchanged cells, selection, focus and drafts without loading flashes");
   await assertDraftFlow(pageA, originA, originB, expires);
   await popup.screenshot({ path: path.join(artifactDir, "v032-popup-draft.png"), fullPage: true });
   console.log("ok: draft retention, conflicts and Reset");
@@ -156,6 +162,85 @@ async function switchView(view) {
   await popup.locator(`.data-switch button[data-view="${view}"]`).click();
   await expect(popup.locator("body")).toHaveAttribute("data-view", view);
   await expect(popup.locator("#loadingState")).toBeHidden();
+}
+
+async function assertLiveCookieUpdates(page) {
+  const rows = popup.locator("#cookieTableBody tr");
+  const stable = rows.filter({ hasText: "draft_cookie" });
+  const live = rows.filter({ hasText: "live_cookie" });
+  await expect(live).toHaveCount(2);
+  await stable.click();
+  await stable.locator("input").check();
+  const editor = popup.locator("#valueInput");
+  await editor.fill("unsaved");
+  await editor.evaluate(input => input.setSelectionRange(2, 5));
+  const check = await popup.evaluateHandle(() => {
+    const rows = [...document.querySelectorAll("#cookieTableBody tr")];
+    const changing = rows.find(row => row.cells[4].textContent === "/live");
+    const fixed = [...changing.cells].filter(cell => !cell.classList.contains("value-cell") && !cell.classList.contains("select-cell"));
+    const touched = [];
+    const observer = new MutationObserver(records => touched.push(...records));
+    observer.observe(document.querySelector("#loadingState"), { attributes: true, attributeFilter: ["hidden"] });
+    const stableCells = rows.filter(row => row !== changing).flatMap(row => [...row.cells]
+      .filter(cell => !cell.classList.contains("select-cell")));
+    for (const node of [...stableCells, ...fixed]) {
+      observer.observe(node, { subtree: true, attributes: true, childList: true, characterData: true });
+    }
+    return () => {
+      observer.disconnect();
+      const input = document.querySelector("#valueInput");
+      return {
+        retained: [...rows, ...stableCells, ...fixed].every(node => node.isConnected),
+        mutations: touched.length,
+        focused: document.activeElement === input,
+        selection: [input.selectionStart, input.selectionEnd]
+      };
+    };
+  });
+  await page.evaluate(() => {
+    for (let i = 1; i <= 12; i++) document.cookie = `live_cookie=${String(i).padStart(3, "0")}; Path=/live`;
+    document.cookie = "added_cookie=new; Path=/";
+  });
+  await expect(live.locator(".value-cell-text")).toHaveText(["root", "012"]);
+  // A trailing debounce would never show a new value until the writer stops.
+  await page.evaluate(() => {
+    let i = 0;
+    document.title = "Live cookie updates";
+    window.cookieWriter = setInterval(() => {
+      document.cookie = `live_cookie=t${String(i++ % 100).padStart(2, "0")}; Path=/live`;
+    }, 50);
+  });
+  try {
+    await expect(live.locator(".value-cell-text")).toHaveText(["root", /^t\d{2}$/]);
+  } finally {
+    await page.evaluate(() => clearInterval(window.cookieWriter));
+  }
+  const added = rows.filter({ hasText: "added_cookie" });
+  await expect(added).toHaveCount(1);
+  await expect(rows.locator(".select-index")).toHaveText(["1", "2", "3", "4", "5"]);
+  await page.evaluate(() => { document.cookie = "added_cookie=; Path=/; Max-Age=0"; });
+  await expect(added).toHaveCount(0);
+  await expect(rows.locator(".select-index")).toHaveText(["1", "2", "3", "4"]);
+  assert.deepEqual(await check.evaluate(read => read()), {
+    retained: true, mutations: 0, focused: true, selection: [2, 5]
+  });
+  await check.dispose();
+  await expect(stable.locator("input")).toBeChecked();
+  await expect(editor).toHaveValue("unsaved");
+  await stable.locator("input").uncheck();
+  await popup.locator("#resetButton").click();
+  const search = popup.locator("#searchInput");
+  await search.fill("value-for-live-filter");
+  await expect(rows).toHaveCount(0);
+  await page.evaluate(() => { document.cookie = "live_cookie=value-for-live-filter; Path=/live"; });
+  await expect(live).toHaveCount(1);
+  await expect(popup.locator("#searchCount")).toHaveText("1");
+  await page.evaluate(() => {
+    document.cookie = "live_cookie=; Path=/live; Max-Age=0";
+    document.cookie = "live_cookie=; Path=/; Max-Age=0";
+  });
+  await expect(rows).toHaveCount(0);
+  await search.clear();
 }
 
 async function assertDraftFlow(pageA, originA, originB, expires) {

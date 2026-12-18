@@ -26,12 +26,13 @@ export async function getCookieStoreIdForTab(tabId) {
   return store?.id || "";
 }
 
-export async function getCookiesForUrl(url, storeId = "") {
+export async function getCookiesForUrl(url, storeId = "", name) {
   if (!isSupportedPageUrl(url)) {
     throw new Error(t("Only http:// and https:// pages support cookie operations."));
   }
 
   const details = { url };
+  if (name !== undefined) details.name = name;
   if (storeId) {
     details.storeId = storeId;
   }

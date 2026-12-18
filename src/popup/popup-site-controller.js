@@ -12,8 +12,8 @@ import {
   hasSiteAccessConsent,
   isAllSitesAccessStorageChange
 } from "../shared/settings-store.js";
-import { getSiteOrigin, isSupportedPageUrl } from "../shared/url.js";
-import { getBrowsableSites, readSiteDataRows, resolveCookieStoreId } from "./popup-data-service.js";
+import { getSiteOrigin, isSupportedPageUrl, parseHttpUrl } from "../shared/url.js";
+import { getBrowsableSites, readCookieChanges, readSiteDataRows, resolveCookieStoreId } from "./popup-data-service.js";
 import { cancelDialogFromBackdrop } from "./popup-dialogs.js";
 import { createSitePicker } from "./popup-site-picker.js";
 
@@ -33,6 +33,11 @@ export function createSiteController({ surface, requestPermissionButton, view })
 
   let refreshRequestId = 0;
   let cookieRefreshTimer = 0;
+  let cookieRowsReady = false;
+  let pendingCookieNames = new Set();
+  let readingCookies = false;
+  let pickerRefreshTimer = 0;
+  let pickerRequestId = 0;
   let tabRefreshTimer = 0;
   let sitePermissionRequestPending = false;
   let siteAccessRefreshPending = false;
@@ -111,21 +116,36 @@ export function createSiteController({ surface, requestPermissionButton, view })
         scheduleSiteRefresh();
         return;
       }
-      const siteChanged = changes.url || changes.title || Object.hasOwn(changes, "favIconUrl");
-      if (siteChanged && (site.allSitesBrowsing || (surface === "sidepanel" && tabId === site.activeTab?.id))) {
+      const targetTab = tabId === site.tab?.id || tabId === site.activeTab?.id;
+      const opensSelectedDomain = site.tab?.cookieDomain && changes.url &&
+        parseHttpUrl(changes.url)?.hostname === parseHttpUrl(site.tab.url)?.hostname;
+      if (changes.url && (targetTab || opensSelectedDomain)) {
         scheduleSiteRefresh();
+        return;
       }
+      if (changes.title || Object.hasOwn(changes, "favIconUrl")) {
+        if (tabId === site.activeTab?.id) Object.assign(site.activeTab, changes);
+        if (tabId === site.tab?.id) {
+          Object.assign(site.tab, changes);
+          view.renderHeader(site.tab);
+        }
+      } else if (!changes.url) return;
+      schedulePickerRefresh();
     });
-    chrome.tabs.onRemoved.addListener(() => {
-      if (site.allSitesBrowsing) scheduleSiteRefresh();
+    chrome.tabs.onRemoved.addListener((tabId) => {
+      if (tabId === site.tab?.id || tabId === site.activeTab?.id) scheduleSiteRefresh();
+      else schedulePickerRefresh();
     });
-    chrome.tabs.onCreated.addListener(() => {
-      if (site.allSitesBrowsing) scheduleSiteRefresh();
-    });
+    chrome.tabs.onCreated.addListener(schedulePickerRefresh);
   }
 
   async function refreshData({ preserveStatus = false } = {}) {
     window.clearTimeout(cookieRefreshTimer);
+    cookieRefreshTimer = 0;
+    cookieRowsReady = false;
+    pendingCookieNames.clear();
+    window.clearTimeout(pickerRefreshTimer);
+    pickerRefreshTimer = 0;
     view.rememberEditorDraft();
     const requestId = ++refreshRequestId;
     const isCurrent = () => requestId === refreshRequestId;
@@ -246,6 +266,7 @@ export function createSiteController({ surface, requestPermissionButton, view })
         return;
       }
       view.showRows(rows, storageUnavailable || dataView.emptyMessage, { reconcileSelection: true });
+      cookieRowsReady = view.dataView === "cookies" && !tab.unavailable;
     } catch (error) {
       if (!isCurrent()) {
         return;
@@ -256,6 +277,7 @@ export function createSiteController({ surface, requestPermissionButton, view })
       if (isCurrent()) {
         view.setLoading(false);
         if (refreshCurrentPicker) void refreshCurrentSiteGroups(site.activeTab, requestId);
+        scheduleCookieSync();
       }
     }
   }
@@ -308,11 +330,21 @@ export function createSiteController({ surface, requestPermissionButton, view })
   }
 
   async function refreshCurrentSiteGroups(activeTab, requestId) {
+    const pickerId = ++pickerRequestId;
     const browsing = await canBrowseAllSites();
-    if (requestId !== refreshRequestId) return;
+    if (requestId !== refreshRequestId || pickerId !== pickerRequestId) return;
     const sites = browsing ? await loadBrowsableSites(activeTab, requestId) : null;
-    if (requestId !== refreshRequestId) return;
+    if (requestId !== refreshRequestId || pickerId !== pickerRequestId) return;
     const sameStore = sites?.storeId === site.browsingStoreId;
+    if (site.selectedSite) {
+      if (!sameStore) return;
+      // A cookie-only domain can lose its last cookie while it is still selected.
+      if (!sites.groups.flat().some(option => option.key === site.selectedSite.key)) {
+        if (!site.tab.cookieDomain) return;
+        sites.groups[2].push({ key: site.selectedSite.key, tab: site.tab });
+        sites.groups[2].sort((left, right) => left.key.localeCompare(right.key));
+      }
+    }
     site.allSitesBrowsing = Boolean(sites);
     site.browsingStoreId = sameStore ? sites.storeId : "";
     site.siteGroups = sameStore ? sites.groups : (sites ? getCurrentSiteGroups(activeTab, "") : []);
@@ -513,37 +545,75 @@ export function createSiteController({ surface, requestPermissionButton, view })
     tabRefreshTimer = window.setTimeout(refreshSiteAccess, 100);
   }
 
+  function schedulePickerRefresh() {
+    if (!site.allSitesBrowsing || pickerRefreshTimer) return;
+    pickerRefreshTimer = window.setTimeout(() => {
+      pickerRefreshTimer = 0;
+      void refreshCurrentSiteGroups(site.activeTab, refreshRequestId);
+    }, 150);
+  }
+
   function startCookieWatcher() {
     watchCookieChanges((changeInfo) => {
-      if (site.browsingStoreId && changeInfo.cookie?.storeId === site.browsingStoreId) {
+      if (site.browsingStoreId && !pickerRefreshTimer && changeInfo.cookie?.storeId === site.browsingStoreId) {
         const host = changeInfo.cookie.domain.replace(/^\./, "");
         const listed = site.siteGroups.flat().find(option => new URL(option.tab.url).hostname === host);
         if ((!changeInfo.removed && !listed) || (changeInfo.removed && listed?.tab.cookieDomain && changeInfo.cause !== "overwrite")) {
-          scheduleSiteRefresh();
+          schedulePickerRefresh();
         }
       }
       if (
         view.dataView !== "cookies" ||
         !site.sitePermissionGranted ||
         !site.siteAccessConsentGranted ||
-        view.busy ||
-        view.loading ||
-        Date.now() < site.ignoreCookieChangesUntil ||
-        !site.tab?.url ||
+        site.tab?.unavailable ||
+        (site.tab?.incognito && !site.cookieStoreId) ||
         (site.cookieStoreId && changeInfo.cookie?.storeId !== site.cookieStoreId) ||
         !isWatchedCookie(changeInfo.cookie)
       ) {
         return;
       }
 
-      window.clearTimeout(cookieRefreshTimer);
-      cookieRefreshTimer = window.setTimeout(() => {
-        if (view.busy) {
-          return;
-        }
-        refreshData();
-      }, 150);
+      pendingCookieNames.add(changeInfo.cookie.name);
+      scheduleCookieSync();
     });
+  }
+
+  function scheduleCookieSync() {
+    // Do not restart the timer on every write: continuous traffic must still make progress.
+    if (!cookieRowsReady || cookieRefreshTimer || readingCookies || !pendingCookieNames.size || view.loading || view.busy) return;
+    const delay = Math.max(150, site.ignoreCookieChangesUntil - Date.now());
+    cookieRefreshTimer = window.setTimeout(syncCookies, delay);
+  }
+
+  async function syncCookies() {
+    cookieRefreshTimer = 0;
+    if (!cookieRowsReady || siteAccessStateChecks || siteAccessRefreshPending || view.loading || view.busy) return;
+    if (Date.now() < site.ignoreCookieChangesUntil) {
+      scheduleCookieSync();
+      return;
+    }
+    const requestId = refreshRequestId;
+    const names = pendingCookieNames;
+    pendingCookieNames = new Set();
+    readingCookies = true;
+    try {
+      // Let Chrome resolve overwrites, path visibility and partition scope, not the event payload.
+      const changes = await readCookieChanges(site.tab, site.cookieStoreId, names);
+      if (requestId !== refreshRequestId || view.dataView !== "cookies") return;
+      if (view.busy || Date.now() < site.ignoreCookieChangesUntil) {
+        for (const name of names) pendingCookieNames.add(name);
+        return;
+      }
+      if (site.sitePermissionGranted && site.siteAccessConsentGranted && !siteAccessStateChecks) {
+        view.applyCookieChanges(changes);
+      }
+    } catch (error) {
+      if (requestId === refreshRequestId) view.showStatus(error?.message || view.getCurrentView().readErrorMessage, "error");
+    } finally {
+      readingCookies = false;
+      scheduleCookieSync();
+    }
   }
 
   function suppressCookieWatcher(duration = 1500) {
@@ -558,7 +628,7 @@ export function createSiteController({ surface, requestPermissionButton, view })
     try {
       const host = new URL(site.tab.url).hostname;
       const domain = String(cookie.domain || "").replace(/^\./, "");
-      return host === domain || host.endsWith(`.${domain}`);
+      return host === domain || (!site.tab.cookieDomain && !cookie.hostOnly && host.endsWith(`.${domain}`));
     } catch {
       return false;
     }
@@ -660,6 +730,7 @@ export function createSiteController({ surface, requestPermissionButton, view })
 
   function flushAccessRefresh() {
     if (siteAccessRefreshPending) refreshSiteAccess();
+    scheduleCookieSync();
   }
 
   return {

@@ -2,6 +2,12 @@ import { t } from "./i18n.js";
 import { getSiteDataItemId } from "./item-identity.js";
 
 export const SITE_DATA_SCHEMA_VERSION = 1;
+export const IMPORT_LIMITS = Object.freeze({
+  bytes: 5 * 1024 * 1024,
+  items: 2000,
+  fieldLength: 4096,
+  valueLength: 1024 * 1024
+});
 
 const COOKIE_FIELDS = [
   "name",
@@ -56,9 +62,73 @@ export function createSiteDataPackage({
   return validateSiteDataPackageV1(dataPackage);
 }
 
+export function assertImportSize(bytes) {
+  if (bytes > IMPORT_LIMITS.bytes) {
+    throw new SiteDataPackageError(t`Import size cannot exceed ${IMPORT_LIMITS.bytes / 1024 / 1024} MiB.`, {
+      code: "IMPORT_TOO_LARGE"
+    });
+  }
+}
+
+function checkImportField(value, path, max = IMPORT_LIMITS.fieldLength) {
+  if (value !== null && typeof value === "object") {
+    throw new SiteDataPackageError(t("Invalid site data package."), { path });
+  }
+  if (typeof value === "string" && value.length > max) {
+    throw new SiteDataPackageError(t`${path} exceeds the limit of ${max} characters.`, {
+      code: "IMPORT_FIELD_TOO_LONG", path
+    });
+  }
+}
+
+function checkImportItem(kind, entry, index) {
+  const path = `data.${kind}[${index}]`;
+  const item = entry?.raw || entry;
+  // Storage normalization spreads the entry. A string would expand into one property per character.
+  if (!isPlainObject(entry) || !isPlainObject(item)) {
+    throw new SiteDataPackageError(t("Invalid site data package."), { path });
+  }
+  const fields = kind === "cookies" ? COOKIE_FIELDS : ["key", "name", "value", "origin"];
+  for (const field of fields) {
+    const fieldPath = `${path}.${field}`;
+    const fieldValue = item[field];
+    if (field === "partitionKey" && isPlainObject(fieldValue)) {
+      for (const [key, part] of Object.entries(fieldValue)) {
+        checkImportField(part, key === "topLevelSite" ? `${fieldPath}.topLevelSite` : fieldPath);
+      }
+    } else {
+      checkImportField(fieldValue, fieldPath, field === "value" ? IMPORT_LIMITS.valueLength : IMPORT_LIMITS.fieldLength);
+    }
+  }
+}
+
+function checkImportLimits(value) {
+  checkImportField(value.exportedAt, "exportedAt");
+  checkImportField(value.source?.url, "source.url");
+  checkImportField(value.source?.origin, "source.origin");
+  if (!isPlainObject(value.data)) return;
+
+  const kinds = ["cookies", "localStorage", "sessionStorage"];
+  const count = kinds.reduce((total, kind) => total + requireArray(value.data[kind], `data.${kind}`).length, 0);
+  if (count > IMPORT_LIMITS.items) {
+    throw new SiteDataPackageError(t`A JSON package can contain at most ${IMPORT_LIMITS.items} items in total.`, {
+      code: "IMPORT_TOO_MANY_ITEMS", path: "data"
+    });
+  }
+
+  for (const kind of kinds) {
+    value.data[kind].forEach((entry, index) => checkImportItem(kind, entry, index));
+  }
+}
+
 export function parseSiteDataPackage(input) {
   let value = input;
   if (typeof input === "string") {
+    // Each UTF-16 code unit takes at most three UTF-8 bytes. Only measure ambiguous sizes.
+    assertImportSize(input.length);
+    if (input.length > IMPORT_LIMITS.bytes / 3) {
+      assertImportSize(new TextEncoder().encode(input).byteLength);
+    }
     try {
       value = JSON.parse(input);
     } catch (error) {
@@ -68,6 +138,14 @@ export function parseSiteDataPackage(input) {
     }
   }
 
+  checkImportField(value?.schemaVersion, "schemaVersion");
+  if (value?.schemaVersion === SITE_DATA_SCHEMA_VERSION) checkImportLimits(value);
+  return normalizeSiteDataPackage(value);
+}
+
+// Existing snapshots and internally built packages still follow the v1 schema,
+// but must not disappear when external import budgets change.
+export function normalizeSiteDataPackage(value) {
   if (!isPlainObject(value)) {
     throw new SiteDataPackageError(t("Site data package must be a JSON object."));
   }

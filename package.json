@@ -1,6 +1,12 @@
 {
   "type": "module",
+  "engines": {
+    "node": "^24.11.0"
+  },
   "scripts": {
+    "package": "node scripts/package-extension.mjs",
+    "package:verify": "node scripts/package-extension.mjs --verify",
+    "release": "npm run lint && npm test && npm run test:locales && npm run package && npm run package:verify",
     "lint": "eslint src",
     "test:locales": "node scripts/verify-locales.mjs",
     "test:locales:browser": "node scripts/acceptance-locales.mjs",
@@ -16,6 +22,7 @@
   },
   "devDependencies": {
     "eslint": "^9.39.1",
+    "fflate": "0.8.4",
     "globals": "^16.5.0",
     "playwright": "^1.60.0"
   }

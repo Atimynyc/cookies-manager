@@ -23,6 +23,7 @@ export function projectOperationHistory(jobs) {
       change.id = `${job.id}:${item.id}`;
       change.operationId = job.id;
       change.operationItemIndex = index;
+      if (item.state === "undone") change.undone = true;
       if (!item.after) change.afterSize = 0;
       changes.push(change);
       if (item.state !== "undone") {

@@ -2312,6 +2312,14 @@
     "message": "Zum Lesen von cookies ist ein Zugriff auf die Website erforderlich.",
     "description": "Site access is required to read cookies."
   },
+  "m_loading_is_taking_longer_than_usual_8192859": {
+    "message": "Das Laden dauert länger als üblich.",
+    "description": "Loading is taking longer than usual."
+  },
+  "m_could_not_load_cookie_controller_9e333d37": {
+    "message": "Cookie Controller konnte nicht geladen werden.",
+    "description": "Could not load Cookie Controller."
+  },
   "m_retry_8036af59": {
     "message": "Erneut versuchen",
     "description": "Retry"
@@ -3091,5 +3099,35 @@
   "m_this_tab_is_sleeping_use_refresh_to_wake_it_and__cd0b9513": {
     "message": "Dieser Tab befindet sich im Ruhemodus. Klicken Sie auf „Aktualisieren“, um ihn zu aktivieren und seine Speicherdaten zu lesen.",
     "description": "This tab is sleeping. Use Refresh to wake it and read its storage."
+  },
+  "m_import_size_cannot_exceed_1_mib_e2e94df": {
+    "message": "Die zu importierenden Daten dürfen nicht größer als $slot_1$ MiB sein.",
+    "description": "Import size cannot exceed $1 MiB.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_a_json_package_can_contain_at_most_1_items_in_to_5d2790de": {
+    "message": "Ein JSON-Paket darf insgesamt höchstens $slot_1$ Einträge enthalten.",
+    "description": "A JSON package can contain at most $1 items in total.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_1_exceeds_the_limit_of_2_characters_30f49e64": {
+    "message": "$slot_1$ überschreitet die Höchstlänge von $slot_2$ Zeichen.",
+    "description": "$1 exceeds the limit of $2 characters.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      },
+      "slot_2": {
+        "content": "$2"
+      }
+    }
   }
 }

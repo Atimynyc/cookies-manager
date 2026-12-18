@@ -1,4 +1,6 @@
 import { t } from "../shared/i18n.js";
+import { playMotion } from "./popup-motion.js";
+import { showTransferError } from "./popup-transfer-feedback.js";
 import {
   NETSCAPE_COOKIE_FILE_MIME_TYPE,
   serializeNetscapeCookieFile
@@ -274,9 +276,15 @@ export function createSiteDataExportView({
           await onSaveJson(dataPackage, createPackageFileName(dataPackage));
         }
         setFeedback(elements.packageExportFeedback, t`Saved ${count} ${netscape ? t("cookies") : t("items")}.`, "success");
+        if (dialog.open && count > 0) {
+          playMotion(elements.savePackageButton.querySelector(".transfer-download"), "transfer-download", {
+            transform: ["translateY(0)", "translateY(3px)", "translateY(0)"]
+          }, { duration: 180, easing: "ease-in-out" });
+        }
       }
     } catch (error) {
       setFeedback(elements.packageExportFeedback, error?.message || t("Failed to export site data."));
+      if (dialog.open) showTransferError(mode === "copy" ? elements.copyPackageButton : elements.savePackageButton, error);
     } finally {
       setBusy(false);
     }

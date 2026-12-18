@@ -6,6 +6,8 @@ Detailed engineering and release notes shared by the localized READMEs. Commands
 
 ## Development
 
+Use Node.js 24.11.0 (`.nvmrc`) and `npm ci` for local development and packaging. Chrome can load the extension unpacked without Node.js or a build step.
+
 - Run `npm run lint` for undefined JavaScript identifier checks.
 - Run `npm test` for the unit-test baseline covering parsing, identifiers, package validation, conflicts, batch results, favorites, and recent-change normalization.
 - Run `npm run test:locales` for source coverage, catalog keys, placeholders, and store text length checks.
@@ -21,10 +23,18 @@ Detailed engineering and release notes shared by the localized READMEs. Commands
 - Translation maintenance is documented in [localization.md](localization.md).
 - Acceptance screenshots are written to `.tmp/` by default. Set `ACCEPTANCE_ARTIFACT_DIR` to choose another artifact directory for the full workflow.
 
-## v0.3.10 release preparation
+## Reproducible packages
+
+Run `npm run release` to lint, run unit and locale checks, build the ZIP and verify it. GitHub Actions runs `npm ci` and the same command on pushes, pull requests and manual runs, then uploads the ZIP and checksum as a workflow artifact. This does not publish to Chrome Web Store, create a Git release or run browser acceptance tests. Run the relevant browser checks above before submitting a version.
+
+- `npm run package` creates or replaces `output/package/cookie-controller-<manifest.version>.zip` and the adjacent `.zip.sha256` file. It leaves historical files under `release/` untouched.
+- `npm run package:verify` rebuilds in memory, compares the ZIP and SHA-256 file, then verifies each unpacked entry against the sources. Run it on a checkout of the same revision after downloading the two files into `output/package/`.
+- Inputs are limited to the manifest, supported locale catalogs, extension source files, icons and logos. When adding directories or new asset types, update the allowlist in `scripts/package-extension.mjs`. Sorted paths, fixed ZIP timestamps, LF text normalization, byte-preserved PNGs and a locked compressor keep the output reproducible.
+
+## Historical v0.3.10 release
 
 - Manifest version is `0.3.10` and the supported Chrome baseline is version 114 or newer.
-- Upload `release/cookie-controller-0.3.10.zip`; package details are in [v0.3.10 release notes](release-notes-v0.3.10.md).
+- The [v0.3.10 release notes](release-notes-v0.3.10.md) describe the original package under `release/`, not a newly generated ZIP with the same manifest version.
 - The upload package contains only `manifest.json`, `assets/`, `src/`, and `_locales/`; release checks exclude tests, scripts, docs, temporary files, and dependencies.
 - Chrome Web Store screenshots and promotional tiles are in [store-assets/v0.3.10](../store-assets/v0.3.10/).
 - Localized store copy is available in `store-assets/store-listing-{locale}.txt`. The existing feature images use English.

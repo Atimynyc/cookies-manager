@@ -2312,6 +2312,14 @@
     "message": "Site access is required to read cookies.",
     "description": "Site access is required to read cookies."
   },
+  "m_loading_is_taking_longer_than_usual_8192859": {
+    "message": "Loading is taking longer than usual.",
+    "description": "Loading is taking longer than usual."
+  },
+  "m_could_not_load_cookie_controller_9e333d37": {
+    "message": "Could not load Cookie Controller.",
+    "description": "Could not load Cookie Controller."
+  },
   "m_retry_8036af59": {
     "message": "Retry",
     "description": "Retry"
@@ -3091,5 +3099,35 @@
   "m_this_tab_is_sleeping_use_refresh_to_wake_it_and__cd0b9513": {
     "message": "This tab is sleeping. Use Refresh to wake it and read its storage.",
     "description": "This tab is sleeping. Use Refresh to wake it and read its storage."
+  },
+  "m_import_size_cannot_exceed_1_mib_e2e94df": {
+    "message": "Import size cannot exceed $slot_1$ MiB.",
+    "description": "Import size cannot exceed $1 MiB.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_a_json_package_can_contain_at_most_1_items_in_to_5d2790de": {
+    "message": "A JSON package can contain at most $slot_1$ items in total.",
+    "description": "A JSON package can contain at most $1 items in total.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      }
+    }
+  },
+  "m_1_exceeds_the_limit_of_2_characters_30f49e64": {
+    "message": "$slot_1$ exceeds the limit of $slot_2$ characters.",
+    "description": "$1 exceeds the limit of $2 characters.",
+    "placeholders": {
+      "slot_1": {
+        "content": "$1"
+      },
+      "slot_2": {
+        "content": "$2"
+      }
+    }
   }
 }

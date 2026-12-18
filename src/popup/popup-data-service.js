@@ -1,9 +1,10 @@
 import { getCookieStoreIdForTab, getCookiesForUrl, getCookiesIncludingPartitions } from "../shared/cookie-api.js";
 import { callChrome } from "../shared/chrome-call.js";
-import { compareCookieRows, toCookieRow } from "../shared/cookie-format.js";
+import { compareCookieRows, makeCookieId, toCookieRow } from "../shared/cookie-format.js";
 import { getStorageItems } from "../shared/storage-api.js";
 import { compareStorageRows, toStorageRow } from "../shared/storage-format.js";
 import { parseHttpUrl } from "../shared/url.js";
+import { getEditorRowSignature } from "./popup-editor-drafts.js";
 
 const cookieDomain = cookie => cookie.domain.replace(/^\./, "").toLowerCase();
 
@@ -47,12 +48,57 @@ export async function getBrowsableSites(activeTab) {
   return { groups: [current, open, cookieOnly], storeId: store.id };
 }
 
+async function readCookies(tab, storeId, name) {
+  if (!tab.cookieDomain) return getCookiesForUrl(tab.url, storeId, name);
+  const domain = new URL(tab.url).hostname;
+  const details = { domain, storeId };
+  if (name !== undefined) details.name = name;
+  const cookies = await getCookiesIncludingPartitions(details);
+  return cookies.filter(cookie => cookieDomain(cookie) === domain);
+}
+
+export async function readCookieChanges(tab, storeId, names) {
+  // Chrome filters by one name at a time. Bound IPC for bulk changes and unnamed cookies.
+  if (names.size > 8 || names.has("")) {
+    return { cookies: await readCookies(tab, storeId), names: null };
+  }
+  const batches = await Promise.all([...names].map(name => readCookies(tab, storeId, name)));
+  return { cookies: batches.flat(), names };
+}
+
+export function mergeCookieRows(rows, { cookies, names }) {
+  // A name can have multiple paths and partitions. Only remove rows within the query.
+  const incoming = new Map(cookies.map(cookie => [makeCookieId(cookie), cookie]));
+  const next = [];
+  let changed = false;
+  for (const row of rows) {
+    if (names && !names.has(row.name)) {
+      next.push(row);
+      continue;
+    }
+    const cookie = incoming.get(row.id);
+    if (!cookie) {
+      changed = true;
+      continue;
+    }
+    incoming.delete(row.id);
+    if (getEditorRowSignature(row) === getEditorRowSignature({ raw: cookie })) {
+      next.push(row);
+    } else {
+      next.push(toCookieRow(cookie));
+      changed = true;
+    }
+  }
+  if (incoming.size) {
+    for (const cookie of incoming.values()) next.push(toCookieRow(cookie));
+    return next.sort(compareCookieRows);
+  }
+  return changed ? next : rows;
+}
+
 export async function readSiteDataRows(tab, dataView, cookieStoreId = "") {
   if (dataView === "cookies") {
-    const host = tab.cookieDomain ? new URL(tab.url).hostname : "";
-    const cookies = host
-      ? (await getCookiesIncludingPartitions({ domain: host, storeId: cookieStoreId })).filter(cookie => cookieDomain(cookie) === host)
-      : await getCookiesForUrl(tab.url, cookieStoreId);
+    const cookies = await readCookies(tab, cookieStoreId);
     return cookies.map(toCookieRow).sort(compareCookieRows);
   }
 

@@ -1,25 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Broken cookie logo">
-  <defs>
-    <mask id="bite">
-      <rect width="128" height="128" fill="#fff"/>
-      <circle cx="100" cy="39" r="18" fill="#000"/>
-      <circle cx="104" cy="64" r="15" fill="#000"/>
-      <circle cx="83" cy="25" r="13" fill="#000"/>
-    </mask>
-    <clipPath id="upper"><path d="M5.66 121.63 L8.25 119.13 L18.22 113.11 L24.04 102.63 L28.89 97.27 L39.08 91.48 L43.96 79.98 L48.64 74.44 L59.19 69.04 L63.22 56.63 L67.76 50.94 L78.73 45.99 L81.96 32.71 L86.38 26.89 L97.79 22.42 L100.24 8.29 L128 0 L0 0 Z"/></clipPath>
-    <clipPath id="lower"><path d="M6.34 122.37 L9.03 119.97 L15.78 110.49 L26.68 105.47 L32.39 101.03 L38.92 91.32 L50.76 87.31 L56.64 83.07 L62.81 72.96 L75.5 69.87 L81.52 65.77 L87.27 55.21 L100.76 52.99 L106.9 49.01 L112.21 37.98 L126.48 36.6 L128 128 L0 128 Z"/></clipPath>
-    <g id="cookie">
-    <circle cx="60" cy="67" r="48" fill="#D99A43"/>
-    <path fill="#F4C56F" d="M60 20a47 47 0 1 0 0 94 47 47 0 0 0 0-94Zm0 9a38 38 0 1 1 0 76 38 38 0 0 1 0-76Z" opacity=".72"/>
-    <circle cx="49" cy="46" r="6" fill="#5A351E"/>
-    <circle cx="70" cy="75" r="7" fill="#5A351E"/>
-    <circle cx="42" cy="82" r="5" fill="#5A351E"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" role="img" aria-label="Crumbling cookie">
+  <g id="cookie">
+    <path d="M11.6 2a10 10 0 0 0 0 20h2v-4.5h3.6v-3.7H12v-4H15V6h-3.4Z" fill="#E7A340"/>
+    <path d="M11 3a9 9 0 0 0 0 18" fill="none" stroke="#F6C368" stroke-width="1.6"/>
+    <g fill="#663A21">
+      <circle cx="7.8" cy="8" r="1.35"/>
+      <circle cx="5.7" cy="13.4" r="1.25"/>
+      <circle cx="10.6" cy="16.6" r="1.35"/>
     </g>
-  </defs>
-  <g clip-path="url(#upper)">
-    <use href="#cookie" mask="url(#bite)"/>
   </g>
-  <g clip-path="url(#lower)">
-    <use href="#cookie" mask="url(#bite)"/>
-  </g>
+  <rect id="crumb-a" fill="#E7A340" x="14" y="1.5" width="3.3" height="3.3" rx=".8"/>
+  <rect id="crumb-b" fill="#E7A340" x="17.7" y="7.1" width="3.5" height="3.5" rx=".9"/>
+  <rect id="crumb-c" fill="#E7A340" x="20" y="13.9" width="2.6" height="2.6" rx=".7"/>
+  <rect id="crumb-d" fill="#E7A340" x="15.8" y="19.4" width="2.7" height="2.7" rx=".6"/>
 </svg>

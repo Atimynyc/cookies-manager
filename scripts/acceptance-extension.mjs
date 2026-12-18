@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 import { createAcceptanceExtension } from "./acceptance-extension-fixture.mjs";
+import { IMPORT_LIMITS } from "../src/shared/site-data-package.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -66,10 +67,13 @@ try {
   if (siteAccessOnly) await assertSiteAccessFlow(popup, context, testPage, baseUrl);
   await waitForPopupReady(popup, "127.0.0.1");
   await assertSiteIcon(popup);
+  await assertClearIcon(popup);
   await assertThemeSystem(popup);
   await assertWorkbenchLoadsLazily(popup, popupModuleRequests);
   await assertPopupListsSeededCookies(popup);
   await assertValueTypeIndicators(popup);
+  await assertPinnedTable(popup);
+  await assertFilterMotion(popup);
   if (siteAccessOnly) {
     console.log("site access: modal, cancel, retry, denial, consent persistence after popup closure, and narrow layout verified");
   } else if (storageOnly) {
@@ -424,6 +428,24 @@ async function assertSiteAccessSurvivesPopupClosure(popup, browserContext, site,
   }
 }
 
+async function assertClearIcon(popup) {
+  const button = popup.locator("#clearSiteDataButton");
+  const icon = button.locator(".clear-site-data-icon");
+  const crumbs = icon.locator(".clear-crumbs use");
+  assert.equal(await crumbs.count(), 4);
+  assert.ok(await icon.locator("use").evaluateAll(parts => parts.every(part => part.getBBox().width > 0)));
+  await popup.emulateMedia({ reducedMotion: "no-preference" });
+  await button.hover();
+  assert.ok(await crumbs.evaluateAll(parts => parts.every(part => {
+    const style = getComputedStyle(part);
+    return style.animationName !== "none" && style.animationIterationCount === "1";
+  })));
+  await popup.emulateMedia({ reducedMotion: "reduce" });
+  assert.equal(await icon.evaluate(svg => svg.getAnimations({ subtree: true }).length), 0);
+  await popup.mouse.move(0, 0);
+  await popup.emulateMedia({ reducedMotion: null });
+}
+
 async function assertSiteIcon(popup) {
   const icon = popup.locator("#siteIcon");
   await icon.waitFor({ state: "visible", timeout: 10000 });
@@ -470,6 +492,8 @@ async function assertWorkbenchLoadsLazily(popup, requestedPaths) {
   const modulePaths = [
     "/src/popup/popup-workbench.js",
     "/src/popup/popup-site-data-controller.js",
+    "/src/popup/popup-import-view.js",
+    "/src/popup/popup-import-source.js",
     "/src/popup/popup-export-view.js",
     "/src/popup/popup-saved-states-view.js",
     "/src/popup/popup-downloads.js"
@@ -491,12 +515,104 @@ async function assertWorkbenchLoadsLazily(popup, requestedPaths) {
   await popup.locator("#workbenchDialog").waitFor({ state: "hidden" });
 }
 
+async function assertJsonImportLimits(popup) {
+  const error = popup.locator("#packageInputError");
+  const input = popup.locator("#packageTextInput");
+  const preview = popup.locator("#packagePreview");
+  const fileInput = popup.locator("#packageFileInput");
+  const oversized = { name: "large.json", mimeType: "application/json", buffer: Buffer.alloc(IMPORT_LIMITS.bytes + 1) };
+  await fileInput.setInputFiles(oversized);
+  await error.waitFor();
+  assert.match(await error.innerText(), /Import size cannot exceed/);
+  assert.equal(await input.inputValue(), "");
+  assert.ok(await preview.isHidden());
+
+  const readCount = await popup.locator("#packageFileDropzone").evaluate((zone, bytes) => {
+    const transfer = new DataTransfer();
+    const file = new File([new Uint8Array(bytes + 1)], "dropped.json");
+    let reads = 0;
+    file.text = async () => { reads++; return ""; };
+    transfer.items.add(file);
+    zone.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer: transfer }));
+    return reads;
+  }, IMPORT_LIMITS.bytes);
+  assert.equal(readCount, 0);
+  assert.match(await error.innerText(), /Import size cannot exceed/);
+  const data = { cookies: [], localStorage: Array(IMPORT_LIMITS.items + 1).fill({}), sessionStorage: [] };
+  await input.fill(JSON.stringify({ schemaVersion: 1, data }));
+  await popup.locator("#previewPackageButton").click();
+  assert.match(await error.innerText(), /items in total/);
+  assert.ok(await preview.isHidden());
+  data.localStorage = [{ key: "x".repeat(IMPORT_LIMITS.fieldLength + 1), value: "test" }];
+  await input.fill(JSON.stringify({ schemaVersion: 1, data }));
+  await popup.locator("#previewPackageButton").click();
+  assert.match(await error.innerText(), /data\.localStorage\[0\]\.key exceeds/);
+  assert.ok(await preview.isHidden());
+}
+
 async function assertPopupListsSeededCookies(popup) {
   const names = await getTableNames(popup);
 
   for (const expected of ["plain", "editable", "delete_me", "encoded", "jwt", "http_only"]) {
     assert.ok(names.includes(expected), `Expected popup list to include ${expected}. Got: ${names.join(", ")}`);
   }
+}
+
+async function assertPinnedTable(popup) {
+  const table = popup.locator(".table-wrap");
+  const thumb = popup.locator(".table-pane .overlay-scrollbar-x .overlay-scrollbar-thumb");
+  await popup.mouse.move(1, 1);
+  await thumb.waitFor({ state: "hidden" });
+  await table.hover();
+  await thumb.waitFor({ state: "visible" });
+  await popup.mouse.move(1, 1);
+  await thumb.waitFor({ state: "hidden" });
+  const positions = await table.evaluate(element => {
+    const left = selector => element.querySelector(selector).getBoundingClientRect().left;
+    const pinned = () => [".select-column", ".name-sort-header", ".select-cell", ".name-cell"].map(left);
+    element.scrollLeft = 0;
+    const before = pinned();
+    const valueLeft = left(".value-cell");
+    element.scrollLeft = element.scrollWidth;
+    return { before, after: pinned(), moved: left(".value-cell") < valueLeft };
+  });
+  assert.ok(positions.moved);
+  assert.deepEqual(positions.before, positions.after);
+  await thumb.waitFor({ state: "visible" });
+  await table.evaluate(element => { element.scrollLeft = 0; });
+  await thumb.waitFor({ state: "hidden" });
+}
+
+async function assertFilterMotion(popup) {
+  const search = popup.locator("#searchInput");
+  const clear = popup.locator("#clearSearchButton");
+  const rows = popup.locator("#cookieTableBody tr");
+  const counter = popup.locator("#searchCount");
+  const total = await rows.count();
+  await popup.emulateMedia({ reducedMotion: "no-preference" });
+  await search.fill("delete_me");
+  assert.equal(await rows.count(), 1);
+  assert.equal(await counter.textContent(), "1");
+  await search.fill("__no_such_value__");
+  assert.equal(await rows.count(), 0);
+  assert.ok(await popup.locator("#emptyState").isVisible());
+  assert.equal(await counter.innerText(), "0");
+  await clear.click();
+  assert.equal(await rows.count(), total);
+  assert.ok(await search.evaluate(input => input === document.activeElement));
+  assert.ok(await clear.isHidden());
+  await search.fill("editable");
+  await popup.waitForFunction(() => !document.querySelector(".filter-exit")
+    && !document.getAnimations().some(animation => animation.id.startsWith("filter-")));
+  assert.equal(await rows.locator(".name-cell-text").innerText(), "editable");
+  await popup.emulateMedia({ reducedMotion: "reduce" });
+  await clear.press("Enter");
+  assert.equal(await search.inputValue(), "");
+  assert.equal(await rows.count(), total);
+  assert.ok(await counter.isHidden());
+  assert.equal(await popup.evaluate(() => document.getAnimations().some(animation => animation.id.startsWith("filter-"))), false);
+  await popup.emulateMedia({ reducedMotion: null });
+  await search.blur();
 }
 
 async function assertValueTypeIndicators(popup) {
@@ -1493,7 +1609,12 @@ async function assertV030WorkbenchFlow(popup, context, page, baseUrl, extensionI
   await popup.locator("#workbenchCloseButton").click();
   await popup.locator("#importButton").click();
   await popup.locator('input[name="packageImportFormat"][value="json"]').check();
-  await popup.locator("#packageTextInput").fill(JSON.stringify(dataPackage));
+  await assertJsonImportLimits(popup);
+  await popup.locator("#packageFileInput").setInputFiles({
+    name: "valid.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(dataPackage))
+  });
+  await popup.waitForFunction(() => document.querySelector("#packageFileName").textContent === "valid.json");
+  assert.ok(await popup.locator("#packageInputError").isHidden());
   await popup.locator("#previewPackageButton").click();
   await popup.locator("#packagePreview").waitFor({ state: "visible" });
   assert.equal(await popup.locator(".preview-item .is-status-new").count(), 103);

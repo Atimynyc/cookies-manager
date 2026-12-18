@@ -53,17 +53,15 @@ Cookies and web storage may contain sign-in information or other sensitive value
 
 ## Software development
 
-Install the development dependencies and run the checks from the repository root:
+Use Node.js 24.11.0 (see `.nvmrc`). From the repository root:
 
 ```sh
-npm install
-npm run lint
-npm test
-npm run test:locales
+npm ci
+npm run release
 npm run test:acceptance -- --storage-only
 ```
 
-The last command tests reading and changing a website's Local Storage and Session Storage data in Chromium. See the [development and release reference (English)](docs/development.md) for the full browser test commands, output locations, and operation reliability details.
+`npm run release` runs lint, unit and locale checks, then builds and verifies a reproducible ZIP and SHA-256 file under `output/package/`. It does not publish the extension. Use `npm run package` to build only. The last command tests Local Storage and Session Storage in Chromium. See the [development and release reference (English)](docs/development.md) for browser test commands and CI details.
 
 ## Release and documentation
 

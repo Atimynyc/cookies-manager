@@ -59,6 +59,14 @@ export function createStatusController({ statusBar, statusMessage, closeStatusBu
   return { showStatus, clearStatus };
 }
 
+export function showClearFeedback(button) {
+  button.classList.add("is-cleared");
+  const [animation] = button.querySelector(".clear-cookie").getAnimations();
+  const reset = () => button.classList.remove("is-cleared");
+  if (animation) animation.finished.then(reset, reset);
+  else reset();
+}
+
 export function createClipboardFeedback(copyAnnouncement) {
   const feedbackStates = new WeakMap();
 

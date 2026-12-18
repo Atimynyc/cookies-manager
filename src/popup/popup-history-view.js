@@ -2,6 +2,7 @@ import { t } from "../shared/i18n.js";
 import { formatBytes } from "../shared/recent-changes.js";
 import { getStorageTypeLabel } from "../shared/storage-format.js";
 import { getUndoUnavailableReason } from "../shared/operation-context.js";
+import { playMotion } from "./popup-motion.js";
 
 export function createHistoryView({
   state,
@@ -83,8 +84,14 @@ export function createHistoryView({
   }
 
   function updateHistoryBadge(count) {
+    const increased = count > unreadCount;
     unreadCount = count;
     elements.historyCountBadge.hidden = count === 0;
+    if (increased) {
+      playMotion(elements.historyCountBadge, "history-badge", [
+        { transform: "scale(.65)" }, { transform: "scale(1.28)" }, { transform: "scale(1)" }
+      ], { duration: 360 });
+    }
     updateHistoryButtonState();
   }
 
@@ -99,6 +106,7 @@ export function createHistoryView({
     const detailButton = document.createElement("button");
 
     item.dataset.changeId = change.id;
+    if (change.undone) item.className = "is-undone";
     main.className = "history-main";
     sub.className = "history-sub";
     name.className = "history-name";

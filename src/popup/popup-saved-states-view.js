@@ -1,6 +1,7 @@
 import { t } from "../shared/i18n.js";
 import { parseVariableCaptures } from "../shared/site-profiles.js";
 import { cancelDialogFromBackdrop } from "./popup-dialogs.js";
+import { playMotion } from "./popup-motion.js";
 
 export function createSavedStatesView({
   dialog,
@@ -96,6 +97,16 @@ export function createSavedStatesView({
       });
       hideProfileForm();
       renderProfiles();
+      elements.profileList.scrollTop = 0;
+      playMotion(elements.profileList.firstElementChild, "snapshot-created", [
+        { opacity: 0, transform: "translateY(-6px)" },
+        { opacity: 1, transform: "translateY(0)" }
+      ], { duration: 200 });
+      playMotion(elements.profileCount, "snapshot-count", [
+        { transform: "scale(1)" },
+        { transform: "scale(1.06)", color: "var(--primary)", offset: .45 },
+        { transform: "scale(1)" }
+      ], { duration: 220 });
     } catch (error) {
       setFeedback(elements.profileFormError, error?.message || t("Failed to save snapshot."));
     } finally {

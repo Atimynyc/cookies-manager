@@ -344,6 +344,15 @@ test("migrates legacy table widths to a two-field viewport layout", () => {
   );
 });
 
+test("migrates the previous default name and value widths without overwriting custom widths", () => {
+  assert.deepEqual(
+    migrateColumnWidths([150, 190, 130, 84, 116, 92, 58], 2),
+    DEFAULT_COLUMN_WIDTHS
+  );
+  const customizedWidths = [151, 190, 130, 84, 116, 92, 58];
+  assert.deepEqual(migrateColumnWidths(customizedWidths, 2), customizedWidths);
+});
+
 test("executes every item in a batch and preserves partial failures", async () => {
   const result = await executeBatchOperation([
     { id: "success" },

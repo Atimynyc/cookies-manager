@@ -1,0 +1,27 @@
+name: Extension CI
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run release
+      - uses: actions/upload-artifact@v6
+        with:
+          name: cookie-controller-${{ github.sha }}
+          path: |
+            output/package/*.zip
+            output/package/*.zip.sha256
+          if-no-files-found: error

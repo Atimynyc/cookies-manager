@@ -1,51 +1,94 @@
 import { t } from "../shared/i18n.js";
 import { classifyValueType } from "../shared/value-tools.js";
 
-export function renderDataTable({
-  tableBody,
-  rows,
-  selectedId,
-  selectedIds,
-  favoriteIds,
-  onSelect,
-  onToggle
-}) {
-  const fragment = document.createDocumentFragment();
+const displayedRows = new WeakMap();
 
-  for (const row of rows) {
-    const tr = document.createElement("tr");
-    tr.tabIndex = 0;
-    tr.dataset.itemId = row.id;
-    tr.dataset.cookieId = row.id;
-    tr.className = [
-      row.id === selectedId ? "is-selected" : "",
-      selectedIds.has(row.id) ? "is-checked" : ""
-    ].filter(Boolean).join(" ");
-    tr.addEventListener("click", () => onSelect(row.id, tr));
-    tr.addEventListener("keydown", (event) => {
-      if (event.target !== tr) {
-        return;
-      }
-      if (event.key === "Enter" || event.key === " ") {
-        event.preventDefault();
-        onSelect(row.id, tr);
-      }
-    });
-
-    tr.append(
-      createSelectCell(row, selectedIds, onToggle, tr),
-      createNameCell(row, favoriteIds),
-      createValueCell(row.value),
-      createCell(row.domain, row.domain),
-      createCell(row.path, row.path),
-      createCell(row.expires, row.expires),
-      createFlagCell(row),
-      createCell(`${row.size} B`, t`${row.size} bytes`)
-    );
-    fragment.append(tr);
+export function renderDataTable({ tableBody, rows, incremental = false, ...options }) {
+  if (!incremental) {
+    const fragment = document.createDocumentFragment();
+    rows.forEach((row, index) => fragment.append(createDataRow(row, options, index + 1)));
+    tableBody.replaceChildren(fragment);
+    return;
   }
 
-  tableBody.replaceChildren(fragment);
+  // Remove missing rows first so a deletion never moves the remaining rows.
+  const visible = new Set(rows.map(row => row.id));
+  const existing = new Map();
+  for (const tr of Array.from(tableBody.rows)) {
+    if (visible.has(tr.dataset.itemId)) existing.set(tr.dataset.itemId, tr);
+    else tr.remove();
+  }
+
+  let next = tableBody.firstElementChild;
+  rows.forEach((row, index) => {
+    const rowNumber = index + 1;
+    const tr = existing.get(row.id);
+    if (tr) updateDataRow(tr, row, options, rowNumber);
+    if (tr === next) next = tr.nextElementSibling;
+    else tableBody.insertBefore(tr || createDataRow(row, options, rowNumber), next);
+  });
+}
+
+function createDataRow(row, { selectedId, selectedIds, favoriteIds, onSelect, onToggle }, rowNumber) {
+  const { id } = row;
+  const tr = document.createElement("tr");
+  tr.tabIndex = 0;
+  tr.dataset.itemId = id;
+  tr.dataset.cookieId = id;
+  tr.className = [
+    id === selectedId ? "is-selected" : "",
+    selectedIds.has(id) ? "is-checked" : ""
+  ].filter(Boolean).join(" ");
+  tr.addEventListener("click", () => onSelect(id, tr));
+  tr.addEventListener("keydown", (event) => {
+    if (event.target !== tr) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onSelect(id, tr);
+    }
+  });
+
+  tr.append(
+    createSelectCell(row, selectedIds, onToggle, tr, rowNumber),
+    createNameCell(row, favoriteIds),
+    createValueCell(row.value),
+    createCell(row.domain),
+    createCell(row.path),
+    createCell(row.expires),
+    createFlagCell(row),
+    createCell(`${row.size} B`, t`${row.size} bytes`)
+  );
+  displayedRows.set(tr, { row, favorite: favoriteIds.has(id), rowNumber });
+  return tr;
+}
+
+function updateDataRow(tr, row, { selectedId, selectedIds, favoriteIds }, rowNumber) {
+  const { row: previous, favorite, rowNumber: previousRowNumber } = displayedRows.get(tr);
+  const checked = selectedIds.has(row.id);
+  tr.classList.toggle("is-selected", row.id === selectedId);
+  tr.classList.toggle("is-checked", checked);
+  const checkbox = tr.cells[0].querySelector("input[type=checkbox]");
+  if (checkbox.checked !== checked) checkbox.checked = checked;
+  const control = tr.cells[0].querySelector(".select-control");
+  control.classList.toggle("is-selected", checked);
+  const rowLabel = tr.cells[0].querySelector(".select-index");
+  if (rowLabel && rowLabel.textContent !== String(rowNumber)) rowLabel.textContent = String(rowNumber);
+
+  const isFavorite = favoriteIds.has(row.id);
+  if (previous.name !== row.name || previousRowNumber !== rowNumber) {
+    checkbox.setAttribute("aria-label", `${t`Select ${row.name}`} (${rowNumber})`);
+    tr.cells[0].querySelector(".select-control").title = t`Row ${rowNumber}: ${row.name}`;
+  }
+  if (previous.name !== row.name || favorite !== isFavorite) tr.cells[1].replaceWith(createNameCell(row, favoriteIds));
+  if (previous.value !== row.value) tr.cells[2].replaceWith(createValueCell(row.value));
+  if (previous.domain !== row.domain) tr.cells[3].replaceWith(createCell(row.domain));
+  if (previous.path !== row.path) tr.cells[4].replaceWith(createCell(row.path));
+  if (previous.expires !== row.expires) tr.cells[5].replaceWith(createCell(row.expires));
+  if (previous.httpOnly !== row.httpOnly || previous.secure !== row.secure || previous.partitioned !== row.partitioned) {
+    tr.cells[6].replaceWith(createFlagCell(row));
+  }
+  if (previous.size !== row.size) tr.cells[7].replaceWith(createCell(`${row.size} B`, t`${row.size} bytes`));
+  displayedRows.set(tr, { row, favorite: isFavorite, rowNumber });
 }
 
 function createValueCell(value) {
@@ -107,16 +150,28 @@ function createNameCell(row, favoriteIds) {
   return td;
 }
 
-function createSelectCell(row, selectedIds, onToggle, rowElement) {
+function createSelectCell({ id, name }, selectedIds, onToggle, rowElement, rowNumber) {
   const td = document.createElement("td");
   const checkbox = document.createElement("input");
+  const rowLabel = document.createElement("span");
   td.className = "select-cell";
+  const control = document.createElement("span");
+  control.className = "select-control";
+  control.classList.toggle("is-selected", checkbox.checked);
+  control.title = t`Row ${rowNumber}: ${name}`;
   checkbox.type = "checkbox";
-  checkbox.checked = selectedIds.has(row.id);
-  checkbox.setAttribute("aria-label", t`Select ${row.name}`);
+  checkbox.checked = selectedIds.has(id);
+  checkbox.setAttribute("aria-label", `${t`Select ${name}`} (${rowNumber})`);
   checkbox.addEventListener("click", (event) => event.stopPropagation());
-  checkbox.addEventListener("change", () => onToggle(row.id, checkbox.checked, rowElement));
-  td.append(checkbox);
+  checkbox.addEventListener("change", () => {
+    control.classList.toggle("is-selected", checkbox.checked);
+    onToggle(id, checkbox.checked, rowElement);
+  });
+  rowLabel.className = "select-index";
+  rowLabel.setAttribute("aria-hidden", "true");
+  rowLabel.textContent = String(rowNumber);
+  control.append(checkbox, rowLabel);
+  td.append(control);
   return td;
 }
 

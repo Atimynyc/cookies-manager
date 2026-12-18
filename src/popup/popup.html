@@ -7,10 +7,11 @@
     <script src="./popup-theme.js"></script>
     <link rel="stylesheet" href="./popup-themes.css">
     <link rel="stylesheet" href="./popup.css">
-    <script type="module" src="./popup.js"></script>
+    <link rel="modulepreload" href="./popup.js">
+    <script src="./popup-bootstrap.js" defer></script>
   </head>
   <body>
-    <main class="app-shell">
+    <main class="app-shell" aria-busy="true">
       <header class="topbar">
         <section class="site-summary" aria-label="Current page" data-i18n-attrs="aria-label">
           <div class="site-title">
@@ -28,6 +29,7 @@
         </section>
 
         <nav class="data-switch" aria-label="Data type" data-i18n-attrs="aria-label">
+          <span class="data-switch-indicator" aria-hidden="true" hidden></span>
           <button class="is-active" id="cookiesViewButton" type="button" data-view="cookies" aria-pressed="true" data-i18n="Cookies">Cookies</button>
           <button id="localStorageViewButton" type="button" data-view="localStorage" aria-pressed="false" data-i18n="Local">Local</button>
           <button id="sessionStorageViewButton" type="button" data-view="sessionStorage" aria-pressed="false" data-i18n="Session">Session</button>
@@ -35,7 +37,21 @@
 
         <div class="site-data-controls">
           <button class="icon-button clear-site-data-button" id="clearSiteDataButton" type="button" aria-label="Clear all current page cookies and storage" data-tooltip="Clear all cookies, Local Storage, and Session Storage for this page" disabled data-i18n-attrs="aria-label data-tooltip">
-            <img class="clear-site-data-icon" src="../../assets/logo-sliced.svg" alt="" width="20" height="20">
+            <svg class="clear-site-data-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+              <use class="clear-cookie" href="../../assets/logo-sliced.svg#cookie" />
+              <g class="clear-crumbs">
+                <use href="../../assets/logo-sliced.svg#crumb-a" />
+                <use href="../../assets/logo-sliced.svg#crumb-b" />
+                <use href="../../assets/logo-sliced.svg#crumb-c" />
+                <use href="../../assets/logo-sliced.svg#crumb-d" />
+              </g>
+              <g class="clear-fragments">
+                <use href="../../assets/logo-sliced.svg#crumb-a" x="-8" y="2" />
+                <use href="../../assets/logo-sliced.svg#crumb-b" x="-9" y="1" />
+                <use href="../../assets/logo-sliced.svg#crumb-c" x="-17" y="-3" />
+                <use href="../../assets/logo-sliced.svg#crumb-d" x="-10" y="-3" />
+              </g>
+            </svg>
           </button>
           <button class="icon-button history-view-button" id="historyViewButton" type="button" title="Recent changes" aria-label="Show recent changes" aria-controls="historyPanel" aria-pressed="false" data-i18n-attrs="title aria-label">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -45,9 +61,9 @@
             <span class="history-unread-dot" id="historyCountBadge" aria-hidden="true" hidden></span>
           </button>
           <button class="icon-button" id="profilesButton" type="button" title="Generate snapshots" aria-label="Generate snapshots" data-i18n-attrs="title aria-label">
-            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 5h18v14H3z" />
-              <path d="M3 9h18M10 13h4" />
+            <svg class="icon lucide-camera" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z" />
+              <circle cx="12" cy="13" r="3" />
             </svg>
           </button>
         </div>
@@ -155,15 +171,24 @@
       <section class="content">
         <section class="table-pane" aria-label="Cookie list" data-i18n-attrs="aria-label">
           <div class="table-global-toolbar" aria-label="Site data actions" data-i18n-attrs="aria-label">
-            <label class="search-field">
+            <div class="search-field">
               <span class="search-icon" aria-hidden="true"></span>
               <input id="searchInput" type="search" autocomplete="off" aria-label="Search" placeholder="Search name, value, domain, path" data-i18n-attrs="aria-label placeholder">
-            </label>
+              <span class="search-count" id="searchCount" aria-hidden="true" hidden></span>
+              <button class="search-clear" id="clearSearchButton" type="button" aria-label="Clear" title="Clear" aria-controls="searchInput" data-i18n-attrs="aria-label title">
+                <svg class="icon lucide-x" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
             <button class="data-action-button" id="importButton" type="button" aria-label="Import" data-i18n-attrs="aria-label">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <path d="m17 8-5-5-5 5" />
-                <path d="M12 3v12" />
+                <g class="transfer-upload" id="uploadGlyph">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <path d="m17 8-5-5-5 5" />
+                  <path d="M12 3v12" />
+                </g>
+                <path class="transfer-check" d="m5 12 4 4L19 6" />
               </svg>
               <span class="data-action-label" aria-hidden="true"><span data-i18n="Import">Import</span></span>
             </button>
@@ -207,6 +232,7 @@
             </table>
           </div>
 
+          <div class="refresh-scan" aria-hidden="true"></div>
           <div class="empty-state" id="loadingState" data-i18n="Reading cookies">Reading cookies</div>
           <div class="empty-state" id="emptyState" hidden data-i18n="No cookies for this page">No cookies for this page</div>
           <div class="empty-state site-access-state" id="siteAccessState" hidden>
@@ -457,6 +483,14 @@
       </section>
     </main>
 
+    <section class="status-bar is-warning" id="startupNotice" hidden>
+      <span class="status-message" role="status">
+        <span id="startupSlow" data-i18n="Loading is taking longer than usual.">Loading is taking longer than usual.</span>
+        <span id="startupFailed" data-i18n="Could not load Cookie Controller." hidden>Could not load Cookie Controller.</span>
+      </span>
+      <button type="button" id="startupRetry" data-i18n="Retry">Retry</button>
+    </section>
+
     <dialog class="app-dialog site-access-dialog" id="siteAccessDialog" aria-labelledby="siteAccessDialogTitle" aria-describedby="siteAccessDialogMessage">
       <form method="dialog">
         <div class="app-dialog-body">
@@ -649,7 +683,13 @@
 
             <div class="package-result" id="packageResult" hidden>
               <div class="result-summary">
-                <strong id="packageResultTitle" data-i18n="Import complete">Import complete</strong>
+                <div class="result-heading">
+                  <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <use class="transfer-upload" href="#uploadGlyph" />
+                    <path class="transfer-check" d="m5 12 4 4L19 6" />
+                  </svg>
+                  <strong id="packageResultTitle" data-i18n="Import complete">Import complete</strong>
+                </div>
                 <span id="packageResultSummary"></span>
               </div>
               <progress id="packageProgress" max="1" value="0"></progress>
@@ -710,8 +750,10 @@
                   <button class="icon-button export-preview-action primary-button" id="savePackageButton" type="button" aria-label="Save JSON" data-tooltip="Save JSON" data-i18n-attrs="aria-label data-tooltip">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <path d="m7 10 5 5 5-5" />
-                      <path d="M12 15V3" />
+                      <g class="transfer-download">
+                        <path d="m7 10 5 5 5-5" />
+                        <path d="M12 15V3" />
+                      </g>
                     </svg>
                   </button>
                 </div>

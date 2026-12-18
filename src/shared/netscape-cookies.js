@@ -1,5 +1,5 @@
 import { t } from "./i18n.js";
-import { createSiteDataPackage, parseSiteDataPackage } from "./site-data-package.js";
+import { createSiteDataPackage, normalizeSiteDataPackage } from "./site-data-package.js";
 
 export const NETSCAPE_COOKIE_FILE_MIME_TYPE = "text/plain;charset=utf-8";
 
@@ -94,7 +94,7 @@ export function parseNetscapeCookieFile(input, {
 }
 
 export function serializeNetscapeCookieFile(dataPackage) {
-  const cookies = parseSiteDataPackage(dataPackage).data.cookies;
+  const cookies = normalizeSiteDataPackage(dataPackage).data.cookies;
   if (cookies.length === 0) {
     throw new NetscapeCookieFileError(t("The selected scope does not contain any cookies."), {
       code: "EMPTY_NETSCAPE_COOKIE_EXPORT"

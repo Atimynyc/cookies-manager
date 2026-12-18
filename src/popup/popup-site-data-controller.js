@@ -4,7 +4,7 @@ import { getOperation, listOperations, runOperation, undoOperation } from "../sh
 import { operationToBatchResult } from "../shared/operation-presentation.js";
 import {
   createSiteDataPackage,
-  parseSiteDataPackage
+  normalizeSiteDataPackage
 } from "../shared/site-data-package.js";
 import {
   buildSiteDataImportPreview,
@@ -80,7 +80,7 @@ export function createPopupSiteDataController({
 
   async function previewPackage(dataPackage, options) {
     const target = createOperationContext(state.tab, state.cookieStoreId);
-    const parsedPackage = parseSiteDataPackage(dataPackage);
+    const parsedPackage = normalizeSiteDataPackage(dataPackage);
     parsedPackage.data.cookies = parsedPackage.data.cookies.map((cookie) => ({
       ...cookie,
       storeId: cookie.storeId || target.cookieStoreId

@@ -2,6 +2,7 @@ import { t } from "../shared/i18n.js";
 import { forgetOperation, retryOperation, undoOperation } from "../shared/operation-client.js";
 import { OPERATION_JOURNAL_KEY } from "../shared/operation-journal.js";
 import { createOperationContext, getUndoUnavailableReason, reloadOperationTarget } from "../shared/operation-context.js";
+import { showUndoFeedback } from "./popup-table-motion.js";
 
 const UNDO_STATES = new Set(["applied", "undo-failed", "undo-conflict"]);
 const RETRY_STATES = new Set(["failed", "conflict"]);
@@ -10,7 +11,7 @@ const STATE_LABELS = {
   get undoing() { return t("Undoing"); }, get undone() { return t("Undone"); }, get "undo-failed"() { return t("Undo failed"); }, get "undo-conflict"() { return t("Undo conflict"); }
 };
 
-export function createOperationsView({ state, clearHistoryDetail, renderHistory, loadRecentChanges, refreshData, setBusy, showStatus, requestDeleteConfirmation }) {
+export function createOperationsView({ state, tableBody, clearHistoryDetail, renderHistory, loadRecentChanges, refreshData, setBusy, showStatus, requestDeleteConfirmation }) {
   const list = document.querySelector("#operationList");
   const empty = document.querySelector("#operationsEmpty");
   const changesButton = document.querySelector("#changesTabButton");
@@ -137,6 +138,7 @@ export function createOperationsView({ state, clearHistoryDetail, renderHistory,
       confirmLabel: t("Remove record"), detail: job.target.origin
     })) return;
     const target = action === "undo" ? createOperationContext(state.tab, job.target.cookieStoreId) : null;
+    let undone;
     setBusy(true);
     render();
     try {
@@ -146,9 +148,11 @@ export function createOperationsView({ state, clearHistoryDetail, renderHistory,
       else result = await undoOperation(job.id, { target });
       await loadRecentChanges();
       await refreshData();
-      const changed = result?.items.some((item) => item.state !== job.items.find((previous) => previous.id === item.id)?.state
+      const previous = new Map(job.items.map(item => [item.id, item.state]));
+      const changed = result?.items.filter(item => item.state !== previous.get(item.id)
         && ["applied", "undone"].includes(item.state));
-      if (state.autoRefreshPage && changed) await reloadOperationTarget(target || job.target);
+      if (state.autoRefreshPage && changed?.length) await reloadOperationTarget(target || job.target);
+      if (action === "undo") undone = changed.filter(item => item.state === "undone");
       const failures = result?.items.filter((item) => RETRY_STATES.has(item.state) || item.state.startsWith("undo-")).length || 0;
       showStatus(action === "forget" ? t("Operation record removed.") : failures
         ? t`${failures} items still need attention.` : action === "undo" ? t("Operation undone.") : t("Retry complete."), failures ? "error" : "success");
@@ -157,6 +161,10 @@ export function createOperationsView({ state, clearHistoryDetail, renderHistory,
     } finally {
       setBusy(false);
       render();
+    }
+    if (undone?.length && target.tabId === state.tab?.id && target.url === state.tab.url) {
+      const entry = [...list.children].find(row => row.dataset.operationId === job.id);
+      showUndoFeedback(tableBody, undone, entry);
     }
   }
 
